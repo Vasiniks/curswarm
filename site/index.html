@@ -11,17 +11,15 @@
 <link rel="preload" href="./fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./src/style.css">
 <script>
-  // Hide the hero only when it is about to be built, and never for longer than three seconds.
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    document.documentElement.classList.add('waiting')
-    setTimeout(function () { document.documentElement.classList.remove('waiting') }, 3000)
-  }
+  // Hide the first screen until it is about to be built, and never for longer than three seconds.
+  document.documentElement.classList.add('waiting')
+  setTimeout(function () { document.documentElement.classList.remove('waiting') }, 3000)
 </script>
 </head>
 <body>
 <a class="skip" href="#docs">Skip to the docs</a>
 
-<header class="bar">
+<header class="bar" id="bar">
   <a class="mark" href="#canvas" data-go="0" aria-label="Curswarm, back to the top">
     <svg viewBox="-1 -1 16 21" aria-hidden="true"><path d="M0 0 L0 16.4 L4.4 12.5 L7.1 18.7 L10 17.4 L7.3 11.4 L13.2 11.1 Z" fill="currentColor"/></svg>
     <span>curswarm</span>
@@ -35,13 +33,16 @@
   </nav>
 </header>
 
-<canvas id="cave" aria-hidden="true"></canvas>
-<div id="fallers" aria-hidden="true"></div>
+<canvas id="world" aria-hidden="true"></canvas>
+<div id="crew" aria-hidden="true">
+  <div id="marquee"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><b></b></div>
+</div>
+<button id="tour" type="button"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5"/><circle id="ring" cx="18" cy="18" r="15.5" pathLength="1"/><path class="stop" d="M13 12v12M23 12v12"/><path class="go" d="M14 11l12 7-12 7z"/></svg><span>Pause the tour</span></button>
 
 <main>
 <div id="stage">
 
-  <section class="sheet" id="canvas" data-dwell="0.2" data-fall="1.35">
+  <section class="sheet" id="canvas" data-dwell="0.3" data-fall="2.4">
     <div class="hero">
       <div class="hero-copy">
         <h1>A swarm of cursors builds your page</h1>
@@ -51,39 +52,37 @@
           <button class="button" id="again">Build it again</button>
         </div>
       </div>
-      <div class="mosaic" id="mosaic" aria-hidden="true"></div>
+      <div class="perch" id="perch" aria-hidden="true"></div>
     </div>
-    <p class="hint" data-curswarm-ignore>
-      <svg viewBox="-1 -1 16 21" aria-hidden="true"><path d="M0 0 L0 16.4 L4.4 12.5 L7.1 18.7 L10 17.4 L7.3 11.4 L13.2 11.1 Z" fill="#1b0f3b" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
-      <span>Scroll. The floor is loose.</span>
-    </p>
   </section>
 
-  <section class="sheet" id="moves" data-dwell="0.7" data-fall="1.35">
+  <section class="sheet" id="moves" data-dwell="0.7" data-fall="1.6">
+    <div id="moves-in">
     <h2>Every page comes down to four moves</h2>
     <div class="moves">
       <article>
-        <div class="stage draw"><i></i><i></i><i></i><i></i><i></i></div>
+        <div data-curswarm-whole><div class="stage draw"><i></i><i></i><i></i><i></i><i></i></div></div>
         <h3>Draw</h3><p>Backgrounds and borders are dragged out from the corner, with their size.</p>
       </article>
       <article>
-        <div class="stage type"><b>The letters were here all along. Nobody had typed them yet.</b></div>
+        <div data-curswarm-whole><div class="stage type"><b>The letters were here all along. Nobody had typed them yet.</b></div></div>
         <h3>Type</h3><p>Your own text, letter by letter. It never leaves the page or changes line.</p>
       </article>
       <article>
-        <div class="stage place"><img src="./img/jellyfish.webp" alt="Three blue and orange jellyfish with long red tentacles" width="680" height="976"><img src="./img/moths.webp" alt="Moths with spread wings on a dark ground" width="480" height="678"></div>
+        <div data-curswarm-whole><div class="stage place"><img src="./img/jellyfish.webp" alt="Three blue and orange jellyfish with long red tentacles" width="680" height="976"><img src="./img/moths.webp" alt="Moths with spread wings on a dark ground" width="480" height="678"></div></div>
         <h3>Place</h3><p>Images, video, canvas, SVG and form fields are placed whole.</p>
       </article>
       <article>
-        <div class="stage copy"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div data-curswarm-whole><div class="stage copy"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
         <h3>Copy</h3><p>Three siblings that match? One is built, the rest are option-dragged from it.</p>
       </article>
     </div>
+    </div>
   </section>
 
-  <section class="sheet" id="scroll" data-dwell="3.4" data-fall="1.35">
+  <section class="sheet" id="scroll" data-dwell="3.4" data-fall="1.6">
     <div class="scrub">
-      <div class="scrub-copy">
+      <div class="scrub-copy" id="scrub-copy">
         <h2>Scroll is the playhead</h2>
         <p>The whole build is one fixed timeline, so any moment can be shown at any time. Go down to build. Go back up to take it apart.</p>
         <code class="call">swarm.scrub()</code>
@@ -110,7 +109,7 @@
     </div>
   </section>
 
-  <section class="sheet" id="play" data-dwell="0.7" data-fall="1.35">
+  <section class="sheet" id="play" data-dwell="0.7" data-fall="2.2">
     <div class="lab">
       <form class="panel" id="panel">
         <h2>Direct your own swarm</h2>
@@ -145,7 +144,7 @@
 
 <div id="docs">
   <section class="sheet landing" id="start">
-    <h2>Put a swarm on it</h2>
+    <div class="top"><h2>Put a swarm on it</h2><div class="perch" data-shape="globe" aria-hidden="true"></div></div>
     <div class="ways">
       <div><h3>From npm</h3><pre class="code"><code>npm i curswarm
 
@@ -169,14 +168,14 @@ const [ref] = useCurswarm({
   </section>
 
   <div class="doc">
-    <section class="bend"><h2>Your page, not a copy</h2>
+    <section><div class="side"><h2>Your page, not a copy</h2><div class="perch" data-shape="page" aria-hidden="true"></div></div>
       <div class="two">
         <p>Curswarm never redraws your page. It hides what has not been built yet and reveals it in step with the cursors, so fonts, gradients, line breaks and links are exactly yours. When it finishes, or you stop it half way, the markup is what it was before.</p>
-        <p>Screen readers and search engines can read the text the whole time. Visitors who prefer reduced motion get the finished page straight away.</p>
+        <p>Screen readers and search engines can read the text the whole time. Visitors who prefer reduced motion get the finished page straight away, unless you choose otherwise.</p>
       </div>
     </section>
 
-    <section class="bend"><h2>Controls</h2>
+    <section><div class="side"><h2>Controls</h2><div class="perch" data-shape="controls" aria-hidden="true"></div></div>
       <dl class="api">
         <div><dt>play()</dt><dd>Build the page. The promise resolves when it is finished.</dd></div>
         <div><dt>reverse()</dt><dd>Take it apart again.</dd></div>
@@ -190,7 +189,7 @@ const [ref] = useCurswarm({
       </dl>
     </section>
 
-    <section class="bend"><h2>Options</h2>
+    <section><div class="side"><h2>Options</h2><div class="perch" data-shape="sliders" aria-hidden="true"></div></div>
       <dl class="api">
         <div><dt>cursors</dt><dd>How many work at once. Matches the size of the page unless you say otherwise.</dd></div>
         <div><dt>duration</dt><dd>Seconds for the whole build, however long the page is.</dd></div>
@@ -198,20 +197,24 @@ const [ref] = useCurswarm({
         <div><dt>order</dt><dd>'reading', 'center', 'scatter', or a function that ranks each piece.</dd></div>
         <div><dt>names, colors</dt><dd>Your team, your palette. names: false hides the tags.</dd></div>
         <div><dt>scale</dt><dd>Cursor size.</dd></div>
+        <div><dt>trail</dt><dd>Comet trails behind the cursors. On by default.</dd></div>
+        <div><dt>flock</dt><dd>How many small companions buzz around each cursor. 4 by default.</dd></div>
+        <div><dt>blueprint</dt><dd>true, or a color, to outline everything that is still to be built.</dd></div>
+        <div><dt>reducedMotion</dt><dd>'respect' shows the finished page to visitors who ask for less motion. 'ignore' always plays.</dd></div>
         <div><dt>sound</dt><dd>Quiet clicks and key taps, made in the browser.</dd></div>
         <div><dt>shy</dt><dd>Cursors step aside for the visitor's pointer. On by default.</dd></div>
         <div><dt>seed</dt><dd>The same seed always gives the same choreography.</dd></div>
       </dl>
     </section>
 
-    <section class="bend"><h2>In your HTML</h2>
+    <section><div class="side"><h2>In your HTML</h2><div class="perch" data-shape="tag" aria-hidden="true"></div></div>
       <dl class="api">
         <div><dt>data-curswarm-ignore</dt><dd>Leave this element alone.</dd></div>
         <div><dt>data-curswarm-whole</dt><dd>Place this element in one piece instead of building it.</dd></div>
       </dl>
     </section>
 
-    <section class="bend"><h2>Where it comes from</h2>
+    <section><div class="side"><h2>Where it comes from</h2><div class="perch" data-shape="heart" aria-hidden="true"></div></div>
       <div class="two">
         <p>Curswarm is a rewrite of <a href="https://github.com/surfsky/swarm-cursors-js">swarm-cursors-js</a> by surfsky, which was inspired by <a href="https://califa.github.io/swarm-site/">Joel Califa's Swarm</a> and <a href="https://github.com/DhvanilPatel/swarm-cursors">DhvanilPatel's extension</a>. The idea is theirs. The timeline, the scrubbing and building your real page are new here.</p>
         <p>The plates are from Ernst Haeckel's Kunstformen der Natur, in the public domain, by way of Wikimedia Commons. Curswarm is free to use under the MIT licence.</p>
@@ -220,7 +223,7 @@ const [ref] = useCurswarm({
   </div>
 
   <footer>
-    <div class="giant" id="giant" aria-hidden="true"></div>
+    <div class="giant perch" data-shape="word" data-curswarm-ignore aria-hidden="true">curswarm</div>
     <a class="button" href="#canvas" data-go="0">Climb back up</a>
   </footer>
 </div>

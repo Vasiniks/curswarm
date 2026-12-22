@@ -39,7 +39,7 @@ export function drawTag(ctx: CanvasRenderingContext2D, text: string, x: number, 
   ctx.fillText(text, left + 6, y + 9.5)
 }
 
-export function drawCursor(ctx: CanvasRenderingContext2D, at: Point, color: string, name: string, scale = 1, press = 0): void {
+export function drawCursor(ctx: CanvasRenderingContext2D, at: Point, color: string, name: string, scale = 1, press = 0, lean = 0): void {
   arrow ??= new Path2D(ARROW)
   ctx.save()
   ctx.translate(at.x, at.y)
@@ -47,10 +47,23 @@ export function drawCursor(ctx: CanvasRenderingContext2D, at: Point, color: stri
   if (name) drawTag(ctx, name, 12, 17, color)
   const s = 1.15 - press * 0.18
   ctx.scale(s, s)
+  ctx.rotate(lean)
   ctx.lineJoin = 'round'
   ctx.lineWidth = 2.6
   ctx.strokeStyle = '#fff'
   ctx.stroke(arrow)
+  ctx.fillStyle = color
+  ctx.fill(arrow)
+  ctx.restore()
+}
+
+/** A small cursor that points where it is going. */
+export function drawMinnow(ctx: CanvasRenderingContext2D, at: Point, heading: number, color: string, scale: number): void {
+  arrow ??= new Path2D(ARROW)
+  ctx.save()
+  ctx.translate(at.x, at.y)
+  ctx.rotate(heading + 2.0) // the arrow is drawn pointing up and to the left
+  ctx.scale(scale, scale)
   ctx.fillStyle = color
   ctx.fill(arrow)
   ctx.restore()

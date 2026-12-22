@@ -11,6 +11,7 @@
   /* One size unit that respects both width and height, so a sheet always fits its screen. */
   --u: min(1vw, 1.62svh);
 }
+html.lenis { height: auto }
 * { box-sizing: border-box; margin: 0 }
 html { background: var(--peri); color: var(--ink); -webkit-text-size-adjust: 100%; scrollbar-width: none }
 html::-webkit-scrollbar { display: none }
@@ -26,21 +27,29 @@ button, input { font: inherit; color: inherit }
 .waiting .hero { visibility: hidden }
 
 /* ---------------------------------------------------------------- chrome */
-.bar { position: fixed; inset: 0 0 auto; z-index: 30; display: flex; align-items: center; justify-content: space-between; padding: 16px var(--pad); pointer-events: none; transition: color .35s }
+.bar { position: fixed; inset: 0 0 auto; z-index: 30; display: flex; align-items: flex-start; justify-content: space-between; padding: 16px var(--pad); pointer-events: none }
 .bar a { pointer-events: auto; text-decoration: none }
-.bar.light { color: #fff }
-.bar.solid { background: var(--pink) }
-.mark { display: flex; gap: 8px; align-items: center; font: 800 21px/1 Anybody; font-stretch: 87.5%; letter-spacing: -.02em }
+.mark, nav { background: var(--ink); color: #fff; border-radius: 12px }
+.mark { display: flex; gap: 9px; align-items: center; height: 44px; padding: 0 16px 2px 14px; font: 800 21px/1 Anybody; font-stretch: 87.5%; letter-spacing: -.02em }
 .mark svg { width: 15px; height: 20px; transition: transform .3s cubic-bezier(.3, 1.6, .5, 1) }
-.mark:hover svg { transform: translate(-3px, -3px) }
-nav { display: flex; gap: 2px }
-nav a { position: relative; padding: 7px 12px; font-weight: 600; font-size: 15px }
-/* The current layer is selected, the way a design tool selects it. */
-nav a::before { content: ''; position: absolute; inset: 0; border: 1.5px solid currentColor; opacity: 0; transform: scale(1.18, 1.4); transition: opacity .2s, transform .3s cubic-bezier(.2, .9, .3, 1) }
-nav a::after { content: ''; position: absolute; inset: -3px; opacity: 0; transition: opacity .2s;
-  --d: linear-gradient(currentColor, currentColor); background: var(--d) 0 0, var(--d) 100% 0, var(--d) 0 100%, var(--d) 100% 100%; background-size: 6px 6px; background-repeat: no-repeat }
-nav a:hover::before { opacity: .45; transform: none }
-nav a[aria-current]::before, nav a[aria-current]::after { opacity: 1; transform: none }
+.mark:hover svg { transform: translate(-3px, -3px) rotate(-8deg) }
+nav { display: flex; gap: 2px; padding: 5px }
+nav a { position: relative; padding: 5px 13px 6px; font-weight: 600; font-size: 15px; line-height: 23px; border-radius: 8px; transition: background .2s }
+nav a:hover { background: #ffffff24 }
+nav a[aria-current] { background: var(--blue) }
+
+#tour { position: fixed; right: var(--pad); bottom: 20px; z-index: 30; display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 18px 0 6px; border: 0; border-radius: 99px; background: var(--ink); color: #fff; font-weight: 600; font-size: 15px; cursor: pointer; transition: transform .25s cubic-bezier(.3, 1.6, .5, 1) }
+#tour span { overflow: hidden; white-space: nowrap; max-width: 9em; transition: max-width .5s cubic-bezier(.3, .9, .3, 1), opacity .3s }
+#tour.small:not(:hover, :focus-visible) span { max-width: 0; opacity: 0 }
+#tour.small:not(:hover, :focus-visible) { gap: 0; padding-right: 6px }
+#tour:hover { transform: scale(1.05) }
+#tour:active { transform: scale(.97) }
+#tour svg { width: 36px; height: 36px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round }
+#tour circle { stroke: #ffffff33 }
+#tour #ring { stroke: var(--sun); stroke-dasharray: var(--p, 0) 1; transform: rotate(-90deg); transform-origin: center }
+#tour .go { fill: #fff; stroke-linejoin: round; stroke-width: 2; display: none }
+#tour.off .go { display: block }
+#tour.off .stop { display: none }
 
 /* ---------------------------------------------------------------- sheets */
 .sheet { position: relative; min-height: var(--h); padding: 84px var(--pad) var(--pad); overflow: clip }
@@ -49,21 +58,30 @@ nav a[aria-current]::before, nav a[aria-current]::after { opacity: 1; transform:
 #scroll { background: var(--grape); color: var(--pink) }
 #play { background: var(--sun) }
 .landing, #docs { background: var(--pink) }
-#cave { display: none }
-#fallers { display: none }
+#world, #crew { display: none }
 
-.caving #stage { position: fixed; inset: 0 0 auto; height: var(--h); z-index: 1 }
-.caving #stage .sheet { position: absolute; inset: 0; height: var(--h); min-height: 0; opacity: 0; pointer-events: none }
-.caving #stage .sheet.on { opacity: 1; pointer-events: auto }
-.caving #docs { position: relative; z-index: 2 }
-.caving #docs.off { opacity: 0; pointer-events: none }
-/* Out of the page between falls: even an invisible full-screen canvas costs time on every frame. */
-.caving #cave.on { display: block; position: fixed; left: 0; top: 0; width: 100vw; height: var(--h); z-index: 5; pointer-events: none }
-.caving #fallers { display: block; position: fixed; inset: 0; z-index: 6; pointer-events: none; overflow: clip }
-.faller { position: absolute; left: 0; top: 0; visibility: hidden; will-change: transform }
-.faller svg { width: 26px; height: 34px; overflow: visible }
-.faller span, #you span, .hint span { display: block; padding: 3px 8px 4px; border-radius: 5px; font-size: 13px; font-weight: 600; line-height: 1.3; white-space: nowrap; color: #fff }
-.faller span { position: absolute; left: 18px; top: 26px }
+/* With the world behind it, the page itself is clear. */
+.gl #world { display: block; position: fixed; left: 0; top: 0; width: 100vw; height: var(--h); z-index: 0; pointer-events: none }
+.gl #stage .sheet, .gl #docs, .gl #docs .landing { background: none }
+.gl #stage { position: fixed; inset: 0 0 auto; height: var(--h); z-index: 1 }
+.gl #stage .sheet { position: absolute; inset: 0; height: var(--h); min-height: 0; opacity: 0; pointer-events: none }
+.gl #stage .sheet.on { opacity: 1; pointer-events: auto }
+.gl #docs { position: relative; z-index: 2 }
+.gl #docs.off { opacity: 0; pointer-events: none }
+.gl #crew { display: block; position: fixed; inset: 0 0 auto; height: var(--h); z-index: 6; pointer-events: none; overflow: clip }
+.named { position: absolute; left: 0; top: 0; visibility: hidden; will-change: transform }
+.named svg { width: 30px; height: 40px; overflow: visible }
+.named span, #you span { display: block; padding: 3px 8px 4px; border-radius: 5px; font-size: 13px; font-weight: 600; line-height: 1.3; white-space: nowrap; color: #fff }
+.named span { position: absolute; left: 22px; top: 31px }
+.named.big svg { width: 84px; height: 112px }
+.named.big span { left: 58px; top: 88px; font-size: 26px; padding: 6px 16px 8px; border-radius: 9px }
+.label { position: absolute; left: 0; top: 0; visibility: hidden; color: #fff; font: 800 22px/1 Anybody; font-stretch: 87.5%; white-space: nowrap; will-change: transform }
+#marquee { position: absolute; left: 0; top: 0; visibility: hidden; border: 3px solid var(--blue) }
+#marquee i { position: absolute; width: 15px; height: 15px; margin: -9px; background: #fff; border: 3px solid var(--blue) }
+#marquee i:nth-child(1) { left: 0; top: 0 } #marquee i:nth-child(2) { left: 50%; top: 0 } #marquee i:nth-child(3) { left: 100%; top: 0 }
+#marquee i:nth-child(4) { left: 0; top: 50% } #marquee i:nth-child(5) { left: 100%; top: 50% }
+#marquee i:nth-child(6) { left: 0; top: 100% } #marquee i:nth-child(7) { left: 50%; top: 100% } #marquee i:nth-child(8) { left: 100%; top: 100% }
+#marquee b { position: absolute; left: 50%; top: 100%; translate: -50% 16px; padding: 4px 12px 5px; border-radius: 6px; background: var(--blue); color: #fff; font-size: 17px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums }
 
 /* ---------------------------------------------------------------- shared parts */
 .button { display: inline-flex; align-items: center; justify-content: center; height: 50px; padding: 0 22px; border: 0; border-radius: 10px; background: var(--ink); color: #fff; font-weight: 600; text-decoration: none; cursor: pointer; box-shadow: 0 5px 0 #00000059; transition: transform .16s, box-shadow .16s }
@@ -79,14 +97,9 @@ nav a[aria-current]::before, nav a[aria-current]::after { opacity: 1; transform:
 
 /* ---------------------------------------------------------------- canvas */
 .hero { display: grid; grid-template-columns: minmax(0, 1.28fr) minmax(0, .72fr); gap: 3vw; height: 100%; align-items: center }
-h1 { font-size: calc(var(--u) * 9.1); font-weight: 900; line-height: .88; letter-spacing: -.035em }
+h1 { font-size: calc(var(--u) * 9.8); font-weight: 900; line-height: .86; letter-spacing: -.035em }
 .lead { max-width: 33em; margin: calc(var(--u) * 2.4) 0 calc(var(--u) * 2.2); font-size: clamp(17px, calc(var(--u) * 1.45), 23px); line-height: 1.42 }
-.mosaic { --t: calc(var(--u) * 4.5); justify-self: end; display: grid; grid-template-columns: repeat(7, var(--t)); grid-auto-rows: var(--t); gap: calc(var(--u) * .42); perspective: 700px }
-.mosaic i { background: var(--ink); border-radius: calc(var(--u) * .55); transition: transform .35s cubic-bezier(.2, .8, .3, 1) }
-.hint { position: absolute; left: 50%; bottom: 20px; display: flex; animation: nudge 2.4s ease-in-out infinite }
-.hint svg { width: 20px; height: 26px; overflow: visible }
-.hint span { margin: 16px 0 0 -4px; background: var(--ink) }
-@keyframes nudge { 50% { transform: translateY(9px) } }
+.hero .perch { height: 100% }
 
 /* ---------------------------------------------------------------- moves */
 #moves h2 { font-size: calc(var(--u) * 6.3); max-width: 11em }
@@ -167,32 +180,27 @@ h1 { font-size: calc(var(--u) * 9.1); font-weight: 900; line-height: .88; letter
 .lab-dots i { background: #fff; border-radius: calc(var(--u) * .8) }
 
 /* ---------------------------------------------------------------- docs */
+.top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 26vw); gap: 3vw; align-items: center }
+.top .perch { height: min(26vw, 40svh) }
 .landing { display: flex; flex-direction: column; justify-content: center; gap: calc(var(--u) * 4) }
-.landing h2 { font-size: calc(var(--u) * 13); font-weight: 900; line-height: .84; letter-spacing: -.035em }
+.landing h2 { font-size: calc(var(--u) * 11.4); font-weight: 900; line-height: .84; letter-spacing: -.035em }
 .ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px }
 .ways > div { display: flex; flex-direction: column }
 .ways h3 { margin-bottom: 14px; font-size: 24px }
 .ways pre { flex: 1 }
 .doc { padding: 6vh var(--pad) 0; display: grid; gap: 15vh }
 .doc section { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 2fr); gap: 4vw }
+.side { position: sticky; top: 96px; align-self: start }
+.side .perch { height: 36svh; margin-top: 24px }
 .doc h2 { font-size: clamp(32px, 4.2vw, 68px) }
-.two { display: grid; gap: 1.2em; font-size: clamp(18px, 1.7vw, 25px); line-height: 1.45; max-width: 34em }
+.two { display: grid; align-content: start; gap: 1.2em; font-size: clamp(18px, 1.7vw, 25px); line-height: 1.45; max-width: 34em }
 .api { border-top: 2px solid var(--ink) }
 .api div { display: grid; grid-template-columns: minmax(0, 15em) minmax(0, 1fr); gap: 20px; padding: 15px 0; border-bottom: 1px solid #1b0f3b4d; transition: padding .25s cubic-bezier(.2, .8, .3, 1), background .25s }
 .api div:hover { background: #fff; padding-left: 16px }
 .api dt { font: 500 15px/1.6 'Martian Mono', monospace; font-stretch: 87.5% }
-footer { display: grid; justify-items: center; gap: 5vh; margin-top: 18vh; padding: 0 0 7vh; overflow: clip }
+footer { display: grid; justify-items: center; gap: 5vh; margin-top: 18vh; padding: 0 0 7vh }
 .giant { display: flex; justify-content: center; font-size: 18.4vw; font-weight: 900; line-height: .9; letter-spacing: -.03em; white-space: nowrap; user-select: none }
-.giant span { font-variation-settings: 'wdth' var(--w, 78) }
-
-/* Long content rolls up out of the pit and back over the edge. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .bend { animation: rise linear both, sink linear both; animation-timeline: view(); animation-range: entry 0% entry 85%, exit 25% exit 100%; animation-composition: replace, accumulate }
-    @keyframes rise { from { transform: perspective(1100px) translateY(60px) rotateX(-38deg) translateZ(-260px) } to { transform: perspective(1100px) } }
-    @keyframes sink { to { transform: perspective(1100px) translateY(-40px) rotateX(30deg) translateZ(-240px) } }
-  }
-}
+.gl .giant { width: 100%; color: transparent }
 
 #you { position: fixed; left: 0; top: 0; z-index: 2147483600; pointer-events: none; opacity: 0; transition: opacity .2s }
 #you.on { opacity: 1 }
@@ -202,15 +210,18 @@ footer { display: grid; justify-items: center; gap: 5vh; margin-top: 18vh; paddi
 /* ---------------------------------------------------------------- small screens */
 @media (max-width: 820px) {
   :root { --u: min(1.9vw, 1.05svh) }
-  .bar { padding: 12px 14px }
+  .bar { padding: 10px 12px }
+  .mark { height: 40px; padding: 0 13px }
+  nav { padding: 4px }
+  #tour { right: 12px; bottom: 12px; padding: 0 5px; gap: 0 }
+  #tour span { position: absolute; opacity: 0 }
   .mark span { display: none }
-  nav a { padding: 6px 9px; font-size: 14px }
+  nav a { padding: 5px 9px; font-size: 14px; line-height: 22px }
   .sheet { padding-top: 66px }
   .hero { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); align-content: start; gap: 18px }
   h1 { font-size: calc(var(--u) * 7.9) }
   .lead { font-size: 16px; margin: 14px 0 }
-  .mosaic { --t: clamp(7px, (100svh - 565px) / 12, 30px); justify-self: start; align-self: start }
-  .hint { bottom: 24px; left: auto; right: 16px }
+  .hero .perch { min-height: 0 }
   .lab-title { --k: .74 }
   .moves { grid-template-columns: 1fr 1fr; gap: 14px }
   .moves article:nth-child(even) { translate: none }
@@ -228,6 +239,10 @@ footer { display: grid; justify-items: center; gap: 5vh; margin-top: 18vh; paddi
   .panel .button { height: 42px; padding: 0 14px; font-size: 15px }
   .field input[type=text] { height: 40px }
   .landing { gap: 22px }
+  .top { grid-template-columns: minmax(0, 1fr) }
+  .top .perch { display: none }
+  .side { position: static }
+  .side .perch { height: 30svh }
   .landing h2 { font-size: calc(var(--u) * 9) }
   .ways { grid-template-columns: minmax(0, 1fr); gap: 12px }
   .ways h3 { font-size: 17px; margin-bottom: 6px }
@@ -240,9 +255,4 @@ footer { display: grid; justify-items: center; gap: 5vh; margin-top: 18vh; paddi
 @media (max-width: 560px) {
   .plate-lead p { display: none }
   .plate-lead .pill { margin-top: 12px }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after { animation: none !important; transition: none !important }
-  .hint { display: none }
 }

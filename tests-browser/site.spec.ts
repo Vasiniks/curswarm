@@ -8,45 +8,49 @@ const open = async (page: Page) => {
   await page.waitForFunction(() => !document.documentElement.classList.contains('waiting'))
   return errors
 }
-const state = (page: Page) => page.evaluate(() => (window as any).__cave.state())
+const state = (page: Page) => page.evaluate(() => (window as any).__site.state())
 const jump = async (page: Page, sheet: number, screens: number) => {
-  const top = await page.evaluate(([i, s]) => { const c = (window as any).__cave; const y = c.sheets[i].start + s * c.state().H; scrollTo(0, y); return Math.round(y) }, [sheet, screens])
+  const top = await page.evaluate(([i, s]) => { const c = (window as any).__site; c.tour(false); const y = c.sheets[i].start + s * c.state().H; scrollTo(0, y); return Math.round(y) }, [sheet, screens])
   await expect.poll(async () => Math.abs((await state(page)).cur - top)).toBeLessThan(2)
 }
 
-test('the falling picture lines up with the page it replaces', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 })
-  await open(page)
-  await jump(page, 3, 0.4)
-  await page.evaluate(() => document.querySelectorAll('[data-curswarm-job]').length)
-  await page.waitForTimeout(4600) // the playground builds itself once
-  const dom = await page.screenshot()
-  await jump(page, 3, 0.7 + 1.35 * 0.002)
-  expect((await state(page)).falling).toBe(3)
-  await page.addStyleTag({ content: '#fallers{display:none!important}' })
-  const gl = await page.screenshot()
-  // Compare blurred to a tenth of the size: antialiasing may differ, positions and colours may not.
-  const worst = await page.evaluate(async (srcs) => {
-    const [a, b] = await Promise.all(srcs.map(async (s) => {
-      const i = new Image(); i.src = s; await i.decode()
-      const c = new OffscreenCanvas(144, 90).getContext('2d')!
-      c.imageSmoothingQuality = 'high'; c.drawImage(i, 0, 0, 144, 90)
-      return c.getImageData(0, 0, 144, 90).data
-    }))
-    let w = 0
-    for (let i = 0; i < a.length; i++) w = Math.max(w, Math.abs(a[i] - b[i]))
-    return w
-  }, [dom, gl].map((s) => `data:image/png;base64,${s.toString('base64')}`))
-  // Small text is antialiased differently (about 35). A missing slider knob measures 171.
-  expect(worst).toBeLessThan(45)
-})
+for (const [layer, share] of [[0, 0.3], [2, 3.4], [3, 0.7]] as const) {
+  test(`the picture of layer ${layer} lines up with the page it replaces`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await open(page)
+    await jump(page, layer, share - 0.01)
+    // Each layer is built once. Wait for that.
+    await expect.poll(() => page.evaluate((i) => (window as any).__site.sheets[i].swarms.every((w: any) => w.progress === 1), layer), { timeout: 20_000 }).toBe(true)
+    await page.addStyleTag({ content: '#crew,#you{display:none!important}' })
+    await page.evaluate(() => { const c = (window as any).__site; c.sharp(); c.freeze(true) }) // the swarm and the colours hold still
+    await page.waitForTimeout(150)
+    const dom = await page.screenshot()
+    await jump(page, layer, share + 0.003)
+    expect((await state(page)).going).toBe(layer)
+    await page.waitForTimeout(150)
+    const gl = await page.screenshot()
+    // Compare blurred to a tenth of the size: antialiasing may differ, positions and colours may not.
+    const worst = await page.evaluate(async (srcs) => {
+      const [a, b] = await Promise.all(srcs.map(async (s) => {
+        const i = new Image(); i.src = s; await i.decode()
+        const c = new OffscreenCanvas(144, 90).getContext('2d')!
+        c.imageSmoothingQuality = 'high'; c.drawImage(i, 0, 0, 144, 90)
+        return c.getImageData(0, 0, 144, 90).data
+      }))
+      let w = 0
+      for (let i = 0; i < a.length; i++) w = Math.max(w, Math.abs(a[i] - b[i]))
+      return w
+    }, [dom, gl].map((s) => `data:image/png;base64,${s.toString('base64')}`))
+    // Small text is antialiased differently (up to 55). A missing slider knob measures 171.
+    expect(worst).toBeLessThan(70)
+  })
+}
 
 test('jumping straight to the end leaves nothing behind', async ({ page }) => {
   const errors = await open(page)
   await jump(page, 4, 0.5)
   await page.waitForTimeout(200)
-  expect(await page.locator('canvas:visible').count()).toBe(0)
-  expect(await page.locator('.faller:visible').count()).toBe(0)
+  expect(await page.locator('.named:visible, #marquee:visible, .label:visible, #stage .sheet.on').count()).toBe(0)
   expect((await state(page)).at).toBe(4)
   await jump(page, 0, 0)
   await expect.poll(async () => (await state(page)).at).toBe(0)
@@ -59,7 +63,7 @@ test('a layer skipped between two slow frames stops building', async ({ page }) 
   await jump(page, 2, 1.5) // half built
   expect(await page.locator('#board [data-curswarm-job]').count()).toBeGreaterThan(0)
   await page.evaluate(async () => {
-    const { sheets, state } = (window as any).__cave
+    const { sheets, state } = (window as any).__site
     scrollTo(0, sheets[4].start + state().H / 2)
     for (let i = 0; i < 6; i++) await new Promise<void>((next) => requestAnimationFrame(() => {
       const until = performance.now() + 300
@@ -68,7 +72,7 @@ test('a layer skipped between two slow frames stops building', async ({ page }) 
     }))
   })
   await expect.poll(async () => (await state(page)).at).toBe(4)
-  expect(await page.locator('canvas:visible').count()).toBe(0)
+  expect(await page.locator('.named:visible').count()).toBe(0)
   expect(await page.locator('#board [data-curswarm-job]').count()).toBe(0)
 })
 
@@ -104,36 +108,70 @@ for (const [name, width, height] of [['phone', 390, 844], ['small phone', 360, 6
     const errors = await open(page)
     await page.waitForTimeout(400)
     const bad = await page.evaluate(() => {
-      const caving = document.documentElement.classList.contains('caving')
+      const flying = document.documentElement.classList.contains('gl')
       const out: string[] = []
       const over: string[] = []
       if (document.documentElement.scrollWidth > innerWidth) out.push(`page is ${document.documentElement.scrollWidth} wide`)
       for (const s of document.querySelectorAll<HTMLElement>('.sheet')) {
         const o = s.getBoundingClientRect()
-        for (const e of s.querySelectorAll<HTMLElement>('h1,h2,h3,p,button,label,pre,.board,.canvas,.lanes,.mosaic,.stage')) {
+        for (const e of s.querySelectorAll<HTMLElement>('h1,h2,h3,p,button,label,pre,.board,.canvas,.lanes,.stage')) {
           const r = e.getBoundingClientRect()
-          if (!r.width || e.closest('.hint') || e.closest('.canvas') && e.tagName === 'P') continue
-          if (r.right > o.right + 1 || r.left < o.left - 1 || (caving && r.bottom > o.bottom + 1)) out.push(`${s.id}: ${e.tagName}.${e.className} ${Math.round(r.right - o.right)},${Math.round(r.bottom - o.bottom)}`)
+          if (!r.width || e.closest('.canvas') && e.tagName === 'P') continue
+          if (r.right > o.right + 1 || r.left < o.left - 1 || (flying && r.bottom > o.bottom + 1)) out.push(`${s.id}: ${e.tagName}.${e.className} ${Math.round(r.right - o.right)},${Math.round(r.bottom - o.bottom)}`)
         }
       }
-      if (!caving) {
-        document.documentElement.classList.add('caving')
+      if (!flying) {
+        document.documentElement.classList.add('gl')
         for (const s of document.querySelectorAll<HTMLElement>('.sheet')) if (s.scrollHeight > s.clientHeight + 4) over.push(`${s.id} is ${s.scrollHeight - s.clientHeight} too tall`)
       }
-      return { caving, out, over }
+      return { flying, out, over }
     })
     // Only a phone on its side is too short for full-screen layers.
-    expect(bad.caving, bad.over.join(', ')).toBe(name !== 'landscape phone')
+    expect(bad.flying, bad.over.join(', ')).toBe(name !== 'landscape phone')
     expect(bad.out).toEqual([])
     expect(errors).toEqual([])
   })
 }
 
-test('reduced motion gives a plain, finished page', async ({ page }) => {
+test('the tour scrolls by itself until you take over', async ({ page }) => {
+  await open(page)
+  const cur = async () => (await state(page)).cur
+  expect((await state(page)).touring).toBe(true)
+  await page.locator('#tour').click() // pause, which also skips the wait for the headline
+  await page.locator('#tour').click()
+  await expect.poll(cur).toBeGreaterThan(30)
+  await page.mouse.move(400, 300)
+  await page.mouse.wheel(0, 40)
+  await expect.poll(async () => (await state(page)).touring).toBe(false)
+  await expect(page.locator('#tour')).toContainText('Play the tour')
+  await page.waitForTimeout(1200) // smooth scrolling settles
+  const here = await cur()
+  await page.waitForTimeout(400)
+  expect(Math.abs(await cur() - here)).toBeLessThan(2)
+})
+
+test('it moves for visitors who have animations turned off too', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const errors = await open(page)
-  expect(await page.evaluate(() => document.documentElement.classList.contains('caving'))).toBe(false)
-  expect(await page.locator('[data-curswarm-job]').count()).toBe(0)
-  await expect(page.locator('h1')).toBeVisible()
+  const now = await state(page)
+  expect(now.touring).toBe(true)
+  expect(await page.locator('.hero [data-curswarm-job]').count()).toBeGreaterThan(0)
+  await expect.poll(async () => (await state(page)).t).toBeGreaterThan(now.t + 0.3)
+  expect(errors).toEqual([])
+})
+
+test('without WebGL it is a plain page that still gets built', async ({ page }) => {
+  await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...a: unknown[]) { return kind === 'webgl2' ? null : (get as any).call(this, kind, ...a) } as any
+  })
+  const errors = await open(page)
+  await page.locator('#tour').click()
+  expect(await page.evaluate(() => document.documentElement.classList.contains('gl'))).toBe(false)
+  for (const id of ['#panel', '#start']) {
+    await page.locator(id).scrollIntoViewIfNeeded()
+    await page.evaluate((s) => document.querySelector(s)!.scrollIntoView({ block: 'center' }), id)
+    await expect.poll(() => page.locator(`${id} [data-curswarm-job]:not([data-curswarm-job=live])`).count()).toBe(0)
+  }
   expect(errors).toEqual([])
 })

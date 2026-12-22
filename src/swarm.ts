@@ -1,5 +1,5 @@
 import { ATTR, blueprint, caretPath, type LiveJob } from './blueprint.js'
-import { drawCursor, drawIBeam, drawRipple, drawSelection, drawTag } from './draw.js'
+import { drawCursor, drawIBeam, drawMinnow, drawRipple, drawSelection, drawTag } from './draw.js'
 import { autoCursors, EXIT, jobEnd, jobStart, schedule } from './schedule.js'
 import { Sound } from './sound.js'
 import type { Events, Options, Point, Step, Timeline } from './types.js'
@@ -89,17 +89,18 @@ export class Swarm {
     this.target = el
     this.o = {
       cursors: 'auto', duration: 'auto', order: 'reading', autoplay: false, names: NAMES, colors: COLORS,
-      scale: 1, sound: false, shy: true, seed: 7, reducedMotion: 'respect', ...options,
+      scale: 1, trail: true, flock: 4, blueprint: false, sound: false, shy: true, seed: 7, reducedMotion: 'respect', ...options,
     }
     if (this.o.sound) this.audio.enable(true)
     if (this.o.autoplay && !this.still) {
       this.prime()
       if (this.o.autoplay === 'visible') {
         this.seen = new IntersectionObserver((entries) => {
-          if (!entries.some((e) => e.isIntersecting)) return
+          // A quarter of it, or for something very tall, a fair part of the screen.
+          if (!entries.some((e) => e.intersectionRatio >= 0.25 || e.intersectionRect.height > innerHeight * 0.3)) return
           this.seen?.disconnect()
           void this.play()
-        }, { threshold: 0.25 })
+        }, { threshold: [0.02, 0.05, 0.1, 0.15, 0.2, 0.25] })
         this.seen.observe(el)
       } else void this.play()
     }
@@ -493,7 +494,11 @@ export class Swarm {
       c.style.cssText = 'position:fixed;left:0;top:0;margin:0;pointer-events:none;z-index:2147483000'
     }
     const c = this.canvas
-    if (!visible) { c.remove(); return }
+    if (!visible) {
+      c.remove()
+      c.width = c.height = 0 // give the memory back
+      return
+    }
     if (!c.isConnected) (this.o.layer ?? document.body).append(c)
     const dpr = Math.min(2, devicePixelRatio || 1)
     if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
@@ -517,48 +522,117 @@ export class Swarm {
     if (!ctx) return
     const lo = -origin.top - 200
     const hi = innerHeight - origin.top + 200
-    const poses: { at: Point; press: number; typing: boolean; alpha: number }[] = []
+    const { lanes, total } = this.line
+    if (this.o.blueprint) this.outline(ctx)
+    if (this.t <= 0) return
 
-    this.line.lanes.forEach((lane, c) => {
-      const color = this.color(c)
+    const size = this.o.scale
+    const poses: { at: Point; press: number; typing: boolean; alpha: number; lean: number }[] = []
+    lanes.forEach((lane, c) => {
       const s = active(lane, this.t)
       if (!s) return
+      const color = this.color(c)
       const job = this.jobs[s.job]
-      let at: Point
-      let press = 0
-      let alpha = 1
-      let typing = false
-
-      if (this.t < s.start) {
-        at = travel(s, clamp((this.t - s.leave) / (s.start - s.leave || 1)))
-      } else if (this.t <= s.end) {
-        const p = (this.t - s.start) / (s.end - s.start)
-        press = 1
-        typing = job.kind === 'text'
-        at = this.work(ctx, job, this.state[s.job], p, color)
+      const busy = this.t >= s.start && this.t <= s.end
+      const typing = busy && job.kind === 'text'
+      const spot = this.where(c, this.t)
+      if (spot.y < lo || spot.y > hi) return
+      const alpha = Math.min(1, this.t / 0.25) * clamp((total - this.t) / (EXIT * 0.6))
+      if (this.o.trail) this.comet(ctx, c, color, alpha)
+      this.minnows(ctx, c, color, alpha)
+      ctx.globalAlpha = 1
+      if (busy) {
+        this.work(ctx, job, this.state[s.job], (this.t - s.start) / (s.end - s.start), color)
         const since = (this.t - s.start) / 0.35
         if (since < 1 && !typing) drawRipple(ctx, jobStart(job), since, color)
-      } else {
-        // Finished: drift off and fade.
-        const k = clamp((this.t - s.end) / EXIT)
-        const from = jobEnd(job)
-        const side = c % 2 ? 1 : -1
-        at = { x: from.x + side * 160 * k * k, y: from.y - 240 * k * k }
-        alpha = 1 - k
       }
-      if (at.y < lo || at.y > hi) return
-      // A hand is never perfectly still.
-      const n = this.t * 2.1 + c * 1.7
-      at = { x: at.x + Math.sin(n) * 1.6, y: at.y + Math.cos(n * 1.3) * 1.6 }
-      poses[c] = { at: this.shy(c, at, origin, typing), press, typing, alpha }
+      const before = this.where(c, this.t - 0.03)
+      const lean = busy ? 0 : clamp((spot.x - before.x) / 60, -0.5, 0.5)
+      poses[c] = { at: this.shy(c, spot, origin, typing), press: +busy, typing, alpha, lean }
     })
 
     poses.forEach((pose, c) => {
       ctx.globalAlpha = pose.alpha
-      if (pose.typing) drawIBeam(ctx, pose.at, this.color(c), this.name(c), this.o.scale)
-      else drawCursor(ctx, pose.at, this.color(c), this.name(c), this.o.scale, pose.press)
+      if (pose.typing) drawIBeam(ctx, pose.at, this.color(c), this.name(c), size)
+      else drawCursor(ctx, pose.at, this.color(c), this.name(c), size, pose.press, pose.lean)
     })
     ctx.globalAlpha = 1
+  }
+
+  /**
+   * Where a cursor is at any moment, past or future. Trails and companions are just this same
+   * path read a little earlier, which is why they survive seeking and playing backwards.
+   */
+  private where(c: number, t: number): Point {
+    const lane = this.line.lanes[c]
+    const s = active(lane, t)!
+    const n = t * 2.1 + c * 1.7
+    const hum = { x: Math.sin(n) * 1.6, y: Math.cos(n * 1.3) * 1.6 } // a hand is never perfectly still
+    let p: Point
+    if (t < s.start) p = travel(s, clamp((t - s.leave) / (s.start - s.leave || 1)))
+    else if (t <= s.end) p = this.hand(this.jobs[s.job], this.state[s.job], (t - s.start) / (s.end - s.start))
+    else {
+      // Nothing left to do: join the others circling the finished page, then burst away.
+      const { width: w, height: h } = this.box
+      const count = this.line.lanes.length
+      const away = clamp((t - this.line.built) / EXIT)
+      const a = (c / count) * Math.PI * 2 + t * 2.4
+      const reach = (0.3 + 0.07 * Math.sin(t * 3 + c * 2)) * (1 + 2.6 * away * away)
+      const k = inOut(clamp((t - s.end) / 1.1))
+      const from = jobEnd(this.jobs[s.job])
+      p = { x: mix(from.x, w / 2 + Math.cos(a) * w * reach, k), y: mix(from.y, h / 2 + Math.sin(a) * h * reach, k) }
+    }
+    return { x: p.x + hum.x, y: p.y + hum.y }
+  }
+
+  private comet(ctx: CanvasRenderingContext2D, c: number, color: string, alpha: number): void {
+    const N = 18
+    let a = this.where(c, this.t)
+    ctx.strokeStyle = color
+    ctx.lineCap = 'round'
+    for (let i = 1; i <= N; i++) {
+      const b = this.where(c, Math.max(0, this.t - i * 0.016))
+      const k = 1 - i / N
+      if (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) > 0.8) {
+        ctx.globalAlpha = alpha * k * 0.55
+        ctx.lineWidth = (1 + 8 * k * k) * this.o.scale
+        ctx.beginPath()
+        ctx.moveTo(a.x, a.y)
+        ctx.lineTo(b.x, b.y)
+        ctx.stroke()
+      }
+      a = b
+    }
+  }
+
+  private minnows(ctx: CanvasRenderingContext2D, c: number, color: string, alpha: number): void {
+    ctx.globalAlpha = alpha
+    for (let f = 0; f < this.o.flock; f++) {
+      const spot = (t: number): Point => {
+        const lead = this.where(c, Math.max(0, t - 0.07 - f * 0.045))
+        const a = t * (4.2 + (f % 3)) * (f % 2 ? -1 : 1) + f * 2.4 + c
+        const r = (20 + f * 8) * (0.7 + 0.3 * Math.sin(t * 5 + f * 1.9)) * this.o.scale
+        return { x: lead.x + Math.cos(a) * r, y: lead.y + Math.sin(a) * r * 0.8 }
+      }
+      const p = spot(this.t)
+      const q = spot(this.t + 0.02)
+      drawMinnow(ctx, p, Math.atan2(q.y - p.y, q.x - p.x), color, (0.42 + (f % 3) * 0.1) * this.o.scale)
+    }
+  }
+
+  /** What is still to come, as a wireframe. */
+  private outline(ctx: CanvasRenderingContext2D): void {
+    ctx.strokeStyle = typeof this.o.blueprint === 'string' ? this.o.blueprint : 'rgba(13,107,255,.45)'
+    ctx.lineWidth = 1
+    ctx.globalAlpha = Math.min(1, this.t / 0.4)
+    ctx.beginPath()
+    this.jobs.forEach((j, i) => {
+      if (this.t > this.line.steps[i].start) return
+      const x = Math.round(j.x) + 0.5, y = Math.round(j.y) + 0.5, w = Math.round(j.w) - 1, h = Math.round(j.h) - 1
+      ctx.rect(x, y, w, h)
+      if (j.kind === 'media' && w > 30) { ctx.moveTo(x, y); ctx.lineTo(x + w, y + h); ctx.moveTo(x + w, y); ctx.lineTo(x, y + h) }
+    })
+    ctx.stroke()
   }
 
   /** Step aside for the visitor's pointer. */
@@ -574,16 +648,33 @@ export class Swarm {
     return { x: at.x + d.x, y: at.y + d.y }
   }
 
-  /** Draw what a job looks like in progress and return where the hand is. */
-  private work(ctx: CanvasRenderingContext2D, job: LiveJob, s: State, p: number, color: string): Point {
+  /** Where the hand is while doing a job. */
+  private hand(job: LiveJob, s: State, p: number): Point {
     if (job.kind === 'text') {
       const c = s.caret
-      if (!c) return { x: job.x, y: job.y + job.h / 2 }
+      if (!c) { const e = jobEnd(job); return { x: mix(job.x, e.x, p), y: mix(job.y + job.size * 0.8, e.y, p) } }
+      const i = this.typed(job, p)
+      return { x: c.x[i], y: c.y[i] + (c.h[i] || job.size) * 0.8 }
+    }
+    if (job.kind === 'copy') {
+      const k = inOut(clamp((p - 0.12) / 0.8))
+      const m = job.master!
+      return { x: mix(m.x, job.x, k) + job.w * 0.6, y: mix(m.y, job.y, k) + job.h * 0.6 }
+    }
+    const k = out(clamp(p / DRAG))
+    return { x: job.x + job.w * k, y: job.y + job.h * k }
+  }
+
+  /** Draw what a job looks like in progress. */
+  private work(ctx: CanvasRenderingContext2D, job: LiveJob, s: State, p: number, color: string): void {
+    if (job.kind === 'text') {
+      const c = s.caret
+      if (!c) return
       const i = this.typed(job, p)
       const h = c.h[i] || job.size
       ctx.fillStyle = color
       ctx.fillRect(c.x[i] + 1, c.y[i] + h * 0.06, Math.max(2, job.size / 22), h * 0.88)
-      return { x: c.x[i], y: c.y[i] + h * 0.8 }
+      return
     }
     if (job.kind === 'copy') {
       const k = inOut(clamp((p - 0.12) / 0.8))
@@ -605,7 +696,7 @@ export class Swarm {
         ctx.setLineDash([])
         drawTag(ctx, `${dist}`, (ax + bx) / 2, (ay + by) / 2 - 9, color, 0.5)
       }
-      return { x: x + job.w * 0.6, y: y + job.h * 0.6 }
+      return
     }
     const k = out(clamp(p / DRAG))
     const w = job.w * k
@@ -614,7 +705,6 @@ export class Swarm {
     drawSelection(ctx, job.x, job.y, w, h, color, true)
     if (w > 40 && h > 14) drawTag(ctx, `${Math.round(w)} × ${Math.round(h)}`, job.x + w / 2, job.y + h + 6, color, 0.5)
     ctx.globalAlpha = 1
-    return { x: job.x + w, y: job.y + h }
   }
 }
 
@@ -630,13 +720,13 @@ function active(lane: Step[], t: number): Step | undefined {
   return lane[lo]
 }
 
+/** A swoop: out in one direction, in from another (a cubic Hermite curve). */
 function travel(s: Step, k: number): Point {
-  const e = inOut(k)
-  const dx = s.to.x - s.from.x
-  const dy = s.to.y - s.from.y
-  const len = Math.hypot(dx, dy) || 1
-  const b = Math.sin(e * Math.PI) * s.bend
-  return { x: s.from.x + dx * e - (dy / len) * b, y: s.from.y + dy * e + (dx / len) * b }
+  const e = k * k * (3 - 2 * k)
+  const e2 = e * e
+  const e3 = e2 * e
+  const a = 2 * e3 - 3 * e2 + 1, b = e3 - 2 * e2 + e, c = 3 * e2 - 2 * e3, d = e3 - e2
+  return { x: a * s.from.x + b * s.out.x + c * s.to.x + d * s.in.x, y: a * s.from.y + b * s.out.y + c * s.to.y + d * s.in.y }
 }
 
 /** Point a swarm at an element. */

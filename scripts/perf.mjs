@@ -1,18 +1,24 @@
-// Frame times while scrolling through every fall: node scripts/perf.mjs [cpuSlowdown] [w] [h]
+// Frame times from the top to the footer: node scripts/perf.mjs [cpuSlowdown] [w] [h] [seconds]
 import { chromium } from '@playwright/test'
-const [slow = 1, w = 1440, h = 900] = process.argv.slice(2).map(Number)
+const [slow = 1, w = 1440, h = 900, secs = 22] = process.argv.slice(2).map(Number)
 const b = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] })
 const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 2 })
 await p.goto(process.env.URL ?? 'http://127.0.0.1:5188/')
 if (slow > 1) await (await p.context().newCDPSession(p)).send('Emulation.setCPUThrottlingRate', { rate: slow })
-await p.waitForTimeout(7500) // the intro, then the pictures
-const r = await p.evaluate(async () => {
-  const gl = document.createElement('canvas').getContext('webgl2'); const d = gl.getExtension('WEBGL_debug_renderer_info')
-  const { end } = window.__cave.state()
-  const long = []; new PerformanceObserver((l) => l.getEntries().forEach((e) => long.push(Math.round(e.duration)))).observe({ entryTypes: ['longtask'] })
-  const t = [], slowAt = []; let last = performance.now(); const start = last; const ms = 9000
-  await new Promise((done) => requestAnimationFrame(function f(n) { t.push(n - last); if (n - last > 25) slowAt.push([Math.round(scrollY), Math.round(n - last)]); last = n; const k = (n - start) / ms; scrollTo(0, k * (end + 1200)); k < 1 ? requestAnimationFrame(f) : done() }))
+await p.waitForFunction(() => window.__site)
+await p.evaluate(() => __site.tour(false))
+await p.waitForTimeout(7000) // the intro, then the shapes and pictures
+const r = await p.evaluate(async (ms) => {
+  const { state, stale, later, lenis, sheets } = __site
+  const waiting = [stale.size, later.length]
+  const t = [], slowAt = []; let last = performance.now(); const start = last
+  await new Promise((done) => requestAnimationFrame(function f(n) {
+    const d = n - last; last = n; t.push(d)
+    const s = state(); if (d > 25) slowAt.push([s.going >= 0 ? `fall${s.going}` : `rest${s.at}`, Math.round(d)])
+    const k = (n - start) / ms; scrollTo(0, k * lenis.limit); k < 1 ? requestAnimationFrame(f) : done()
+  }))
   t.sort((a, b) => a - b)
-  return { gpu: d && gl.getParameter(d.UNMASKED_RENDERER_WEBGL), frames: t.length, median: t[t.length >> 1].toFixed(1), p95: t[Math.floor(t.length * .95)].toFixed(1), p99: t[Math.floor(t.length * .99)].toFixed(1), worst: t.at(-1).toFixed(1), slowAt: slowAt, over25ms: t.filter((x) => x > 25).length, long }
-})
-console.log(`cpu/${slow}`, JSON.stringify(r)); await b.close()
+  const at = (q) => +t[Math.min(t.length - 1, Math.floor(t.length * q))].toFixed(1)
+  return { waiting, frames: t.length, median: at(.5), p95: at(.95), p99: at(.99), worst: at(1), over25ms: slowAt.length, steps: state().steps, slowAt: slowAt.map((x) => x.join(' ')).join(', ') }
+}, secs * 1000)
+console.log(`${w}x${h} cpu/${slow}`, JSON.stringify(r)); await b.close()

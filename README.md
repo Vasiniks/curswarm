@@ -1,20 +1,22 @@
 # curswarm
 
-A swarm of multiplayer cursors that builds your real page: drawing the boxes, typing the text, placing the images and option-dragging the copies. Play it, reverse it, or tie it to scroll. No dependencies, about 9 KB gzipped.
+A swarm of multiplayer cursors that builds your real page: drawing the boxes, typing the text, placing the images and option-dragging the copies. Play it, reverse it, or tie it to scroll. No dependencies, about 10 KB gzipped.
 
 **[See it live: vasiniks.github.io/curswarm](https://vasiniks.github.io/curswarm/)**
 
-[![The demo site: the page sags, cracks into slabs and falls away to the next layer, then a sample page builds itself as you scroll](docs/preview.webp)](https://vasiniks.github.io/curswarm/)
+[![The demo site: a giant cursor made of thousands of small ones, the floor caving in, and the camera flying over every page](docs/preview.webp)](https://vasiniks.github.io/curswarm/)
 
 ## Demo site
 
-[The demo site](https://vasiniks.github.io/curswarm/) is a stack of coloured layers. Scroll, and the screen caves in and drops you onto the next one. On the way down:
+[The demo site](https://vasiniks.github.io/curswarm/) runs on thousands of cursors, drawn on the graphics card, that keep changing shape as you go down. It scrolls by itself until you take over. Five layers, and four ways to get from one to the next:
 
-- **Canvas:** a swarm builds the headline as the page loads.
-- **Moves:** drawing, typing, placing and copying, each on a loop.
-- **Scroll:** a sample page builds as you scroll down and comes apart as you scroll up, beside its live timeline.
-- **Play:** type your own words, pick the cursors, seconds and order, and copy the code.
+- **Canvas:** a crew builds the headline while the swarm turns into a giant cursor, a jellyfish and a knot. Then the floor caves in, and the swarm sets the same slabs down again as the next page.
+- **Moves:** drawing, typing, placing and copying, each on a loop. A giant cursor drags the next layer open.
+- **Scroll:** a sample page builds as you scroll down and comes apart as you scroll up, beside its live timeline. The next layer is pulled over it like a sheet.
+- **Play:** type your own words, pick the cursors, seconds and order, and copy the code. Then the camera pulls back over the whole canvas.
 - **Docs:** every control and option.
+
+The site always plays its animations, also for visitors who prefer reduced motion. The library itself respects that setting unless you pass `reducedMotion: 'ignore'`.
 
 Its source is in [`site/`](site), and every push to `main` that passes the tests is published. To run it yourself:
 
@@ -83,6 +85,9 @@ return <section ref={ref}>…</section>
 | `names` | 12 names | `false` hides the tags. |
 | `colors` | 8 colors | |
 | `scale` | `1` | Cursor size. |
+| `trail` | `true` | Comet trails behind the cursors. |
+| `flock` | `4` | Small companions that buzz around each cursor. |
+| `blueprint` | `false` | `true`, or a color, outlines everything that is still to be built. |
 | `sound` | `false` | Synthesised clicks and key taps. |
 | `shy` | `true` | Cursors step aside for the visitor's pointer. |
 | `seed` | `7` | Same seed, same choreography. |

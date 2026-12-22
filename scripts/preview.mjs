@@ -2,22 +2,19 @@
 import { chromium } from '@playwright/test'
 const out = process.argv[2]
 const b = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] })
-const film = async (name, sheet, from, to, n) => {
+/** Move from one place to another, a small step per picture. Places are [layer, screens]. */
+const film = async (name, wait, from, to, n) => {
   const p = await b.newPage({ viewport: { width: 1200, height: 750 } })
   await p.goto(process.env.URL ?? 'http://127.0.0.1:5188/')
-  await p.waitForTimeout(6500) // let the headline finish building
+  await p.waitForFunction(() => window.__site)
+  const go = (at) => p.evaluate(([l, y]) => { const s = window.__site; s.tour(false); scrollTo(0, s.sheets[l].start + y * s.state().H) }, at)
+  await go(from)
+  await p.waitForTimeout(wait)
   for (let i = 0; i < n; i++) {
-    await p.evaluate(async (screens) => {
-      const { sheets, state } = window.__cave
-      const y = Math.round(sheets[screens[0]].start + screens[1] * state().H)
-      scrollTo(0, y)
-      const until = performance.now() + 2500
-      while (Math.abs(state().cur - y) > 1 && performance.now() < until) await new Promise(requestAnimationFrame)
-      await new Promise(requestAnimationFrame)
-    }, [sheet, from + ((to - from) * i) / (n - 1)])
+    await go([from[0], from[1] + ((to - from[1]) * i) / (n - 1)])
     await p.screenshot({ path: `${out}/${name}-${String(i).padStart(3, '0')}.png` })
   }
   await p.close()
 }
-await Promise.all([film('a', 0, 0, 1.5, 46), film('b', 2, 0.15, 3.3, 46)])
+await Promise.all([film('a', 7200, [0, 0], 2.6, 46), film('b', 5000, [1, 0.7], 2.2, 20), film('c', 7000, [3, 0.7], 2.85, 30)])
 await b.close()

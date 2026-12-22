@@ -37,8 +37,7 @@ export function paint(root: HTMLElement, ctx: CanvasRenderingContext2D, w: numbe
   const o = root.getBoundingClientRect()
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   ctx.globalAlpha = 1
-  ctx.fillStyle = getComputedStyle(root).backgroundColor
-  ctx.fillRect(0, 0, w, h)
+  ctx.clearRect(0, 0, w, h) // the ground stays clear: the moving colour shows through
 
   // Letters a swarm has not typed yet stay invisible here too.
   const untyped = new Map<Node, number>()

@@ -1,7 +1,7 @@
 import type { Job, Order, Point, Step, Timeline } from './types.js'
 
 export const ROW = 96
-export const EXIT = 0.7
+export const EXIT = 1.3
 
 /** Small seeded generator (mulberry32), so a build always plays out the same way. */
 export function random(seed: number): () => number {
@@ -111,11 +111,17 @@ export function schedule(
     const to = jobStart(job)
     const dist = Math.hypot(from.x - to.x, from.y - to.y)
     const end = bestStart + jobLength(job)
+    const swoop = (): Point => {
+      const a = rand() * Math.PI * 2
+      const m = Math.min(900, 160 + dist * 1.5) * (0.6 + rand() * 0.8)
+      return { x: Math.cos(a) * m, y: Math.sin(a) * m }
+    }
     const step: Step = {
       job: job.id, cursor: c,
-      leave: Math.max(cur.free, bestStart - travelTime(from, to) * 1.35),
+      // Time to spare is spent flying a wider curve, never waiting.
+      leave: Math.max(cur.free, bestStart - 1.5),
       start: bestStart, end, from, to,
-      bend: (rand() - 0.5) * Math.min(140, dist * 0.35),
+      out: swoop(), in: swoop(),
     }
     steps[job.id] = step
     lanes[c].push(step)

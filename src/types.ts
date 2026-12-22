@@ -32,8 +32,9 @@ export interface Step {
   end: number
   from: Point
   to: Point
-  /** Sideways bend of the travel path, in px. */
-  bend: number
+  /** Directions the cursor swoops out in and arrives from, in px. */
+  out: Point
+  in: Point
 }
 
 export interface Timeline {
@@ -63,6 +64,12 @@ export interface Options {
   colors?: string[]
   /** Cursor size multiplier. */
   scale?: number
+  /** Comet trails behind the cursors. Default true. */
+  trail?: boolean
+  /** Small companions that buzz around each cursor. Default 4. */
+  flock?: number
+  /** Faint outlines of everything that is still to be built. Pass a color to choose your own. Default false. */
+  blueprint?: boolean | string
   /** Clicks and key taps, synthesised. Browsers only allow it after a user gesture. */
   sound?: boolean
   /** Cursors step aside for the visitor's own pointer. Default true. */
