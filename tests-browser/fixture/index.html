@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><title>fixture</title>
+<style>
+body{margin:0;font:16px/1.5 Georgia,serif;background:#eef}
+#site{padding:30px;width:800px;position:relative}
+.hero{background:linear-gradient(90deg,#fc0,#f60);padding:24px;border-radius:18px;box-shadow:0 10px 30px #0004}
+h1{font-size:44px;line-height:1.05;margin:0 0 12px;max-width:520px}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:48px;width:200px;background:#123;color:#fff;border:0;border-radius:24px;transition:background .3s}
+.row{display:flex;gap:16px;margin-top:20px}.card{flex:1;border:2px solid #123;padding:12px;background:#fff}.card::before{content:'◆ ';color:red}
+p a{color:#06c}
+</style>
+<main id="site">
+  <section class="hero" style="opacity:.98"><h1>Text that wraps <em>exactly</em> where the browser wrapped it</h1>
+  <p>Some <b>bold</b> words and <a href="#x">a link</a> in one paragraph, long enough to need a second line on this page.</p>
+  <button class="btn" id="btn">Centred label</button></section>
+  <div class="row"><div class="card"><b>One</b><p>First</p></div><div class="card"><b>Two</b><p>Next</p></div><div class="card" style="translate:0 4px"><b>Six</b><p>Last</p></div></div>
+  <ul><li>Bulleted item</li><li>Another</li></ul>
+  <img width="120" height="60" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60'%3E%3Crect width='120' height='60' fill='teal'/%3E%3C/svg%3E" alt="teal">
+  <input value="typed" >
+</main>
+<div style="height:1500px"></div>
+<script type="module">import * as lib from '/@fs/__ROOT__/src/index.ts';window.lib=lib</script>

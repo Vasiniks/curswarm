@@ -1,0 +1,112 @@
+# curswarm
+
+A swarm of multiplayer cursors that builds your real page: drawing the boxes, typing the text, placing the images and option-dragging the copies. Play it, reverse it, or tie it to scroll. No dependencies, about 9 KB gzipped.
+
+```js
+import { curswarm } from 'curswarm'
+
+const swarm = curswarm('#hero')
+await swarm.play()
+```
+
+Or without writing any JavaScript, using `dist/curswarm.min.js`:
+
+```html
+<script type="module" src="curswarm.min.js"></script>
+
+<main data-curswarm>Your page, unchanged</main>
+```
+
+`data-curswarm` builds when scrolled into view, `data-curswarm="load"` straight away, `data-curswarm="scrub"` as you scroll. `data-cursors`, `data-duration`, `data-order`, `data-names` and `data-colors` work too.
+
+In React:
+
+```jsx
+import { useCurswarm } from 'curswarm/react'
+
+const [ref, swarm] = useCurswarm({ autoplay: 'visible' })
+return <section ref={ref}>…</section>
+```
+
+## Controls
+
+| | |
+| --- | --- |
+| `play()` | Build the page. The promise resolves when it is finished. |
+| `reverse()` | Take it apart again. |
+| `pause()` `restart()` `finish()` | Hold, start over, or show the finished page now. |
+| `seek(0.5)` | Jump to any moment from 0 to 1. |
+| `scrub(fn?)` | Tie the build to scrolling, or to your own function returning 0 to 1. Returns a function that lets go. |
+| `set(options)` | Change options while it runs. |
+| `refresh()` | Measure again. Happens by itself when the target changes size. |
+| `on(event, fn)` | `ready`, `progress`, `play`, `pause`, `done`. Returns a function that stops listening. |
+| `destroy()` | Remove every trace. |
+| `progress` `playing` `duration` `lanes` | Where it is, and who does what when. |
+
+## Options
+
+| Option | Default | |
+| --- | --- | --- |
+| `cursors` | `'auto'` | How many work at once. |
+| `duration` | `'auto'` | Seconds for the whole build, whatever the page size. |
+| `autoplay` | `false` | `true`, or `'visible'` to wait until it is on screen. |
+| `order` | `'reading'` | `'center'`, `'scatter'`, or `(job) => number`. |
+| `names` | 12 names | `false` hides the tags. |
+| `colors` | 8 colors | |
+| `scale` | `1` | Cursor size. |
+| `sound` | `false` | Synthesised clicks and key taps. |
+| `shy` | `true` | Cursors step aside for the visitor's pointer. |
+| `seed` | `7` | Same seed, same choreography. |
+| `reducedMotion` | `'respect'` | `'ignore'` plays even for visitors who prefer reduced motion. |
+| `layer` | `document.body` | Where the cursor canvas goes. |
+
+In your markup, `data-curswarm-ignore` leaves an element alone and `data-curswarm-whole` places it in one piece.
+
+## What changed from swarm-cursors-js
+
+Curswarm started from [swarm-cursors-js](https://github.com/surfsky/swarm-cursors-js) and was rewritten.
+
+| | swarm-cursors-js | curswarm |
+| --- | --- | --- |
+| What gets built | A lookalike drawn over the page | The page itself, revealed in place |
+| Text | Laid out again, so lines can shift | Yours, never moves |
+| Timeline | Runs forward, a little different each time | Fixed: seek, reverse, pause, scrub |
+| Length | Speed multiplier | Seconds |
+| `play()` | Resolves when it starts | Resolves when it is finished |
+| Copies | The box only | The whole element, contents included |
+| Resizing | Not followed | Measured again, keeps its place |
+| Types, npm package, React hook | No | Yes |
+
+The original's built-in control panel is not included. `lanes`, `progress` and `seek` are enough to build your own.
+
+## How it works
+
+1. **Read.** Walk the target and list everything that paints: boxes, text, media, and siblings that match.
+2. **Plan.** Hand each piece to a cursor, respecting what must exist first. The result is a fixed timeline.
+3. **Reveal.** A shared stylesheet hides unbuilt boxes. Untyped letters are painted transparent with the CSS Custom Highlight API, so the text nodes are never touched. The cursors are drawn on one canvas no larger than the screen.
+
+Browsers without the Highlight API show each text block at once instead of letter by letter.
+
+## Good to know
+
+- With `autoplay`, a page can flash before the script runs. Hide the target in your own CSS until then if that matters.
+- While it builds, elements carry a temporary `data-curswarm-job` attribute, and some a temporary `clip-path` or `translate`.
+- An element's own CSS animations keep running.
+
+## Development
+
+```bash
+npm install
+npm run dev            # the website
+npm test               # scheduler tests
+npm run test:browser   # real-browser tests (npx playwright install chromium first)
+npm run build          # library to dist/, website to site/dist/
+```
+
+`node scripts/shoot.mjs <dir>` takes screenshots of the running site and `node scripts/perf.mjs` measures frame times.
+
+## Credits
+
+The idea comes from [Joel Califa's Swarm](https://califa.github.io/swarm-site/) and [DhvanilPatel's swarm-cursors](https://github.com/DhvanilPatel/swarm-cursors), by way of [surfsky's swarm-cursors-js](https://github.com/surfsky/swarm-cursors-js) (MIT). The website uses plates from Ernst Haeckel's *Kunstformen der Natur* (public domain, via Wikimedia Commons) and the fonts Anybody, Instrument Sans and Martian Mono (SIL Open Font License).
+
+MIT licensed.

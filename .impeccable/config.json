@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "site/index.html"
+        ],
+        "createdAt": "2026-12-22T21:54:01.707Z",
+        "reason": "Claude: false positive, the static scan cannot resolve var(--pad)/calc(var(--u)) padding; 1440px and 390px screenshots show text inset on every listed container"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "tests-browser/fixture/index.html"
+        ],
+        "createdAt": "2026-12-22T21:54:01.731Z",
+        "reason": "Claude: test fixture, a plain page for pixel comparisons that is never shipped"
+      }
+    ]
+  }
+}

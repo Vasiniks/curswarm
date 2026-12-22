@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Curswarm: a swarm of cursors builds your page</title>
+<meta name="description" content="Point Curswarm at any element and a crew of named cursors builds it in front of your visitors. Play it, reverse it, or tie it to scroll. No dependencies.">
+<meta name="theme-color" content="#aebbff">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="preload" href="./fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./src/style.css">
+<script>
+  // Hide the hero only when it is about to be built, and never for longer than three seconds.
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.documentElement.classList.add('waiting')
+    setTimeout(function () { document.documentElement.classList.remove('waiting') }, 3000)
+  }
+</script>
+</head>
+<body>
+<a class="skip" href="#docs">Skip to the docs</a>
+
+<header class="bar">
+  <a class="mark" href="#canvas" data-go="0" aria-label="Curswarm, back to the top">
+    <svg viewBox="-1 -1 16 21" aria-hidden="true"><path d="M0 0 L0 16.4 L4.4 12.5 L7.1 18.7 L10 17.4 L7.3 11.4 L13.2 11.1 Z" fill="currentColor"/></svg>
+    <span>curswarm</span>
+  </a>
+  <nav aria-label="Layers">
+    <a href="#canvas" data-go="0" aria-current="true">Canvas</a>
+    <a href="#moves" data-go="1">Moves</a>
+    <a href="#scroll" data-go="2">Scroll</a>
+    <a href="#play" data-go="3">Play</a>
+    <a href="#docs" data-go="4">Docs</a>
+  </nav>
+</header>
+
+<canvas id="cave" aria-hidden="true"></canvas>
+<div id="fallers" aria-hidden="true"></div>
+
+<main>
+<div id="stage">
+
+  <section class="sheet" id="canvas" data-dwell="0.2" data-fall="1.35">
+    <div class="hero">
+      <div class="hero-copy">
+        <h1>A swarm of cursors builds your page</h1>
+        <p class="lead">Point Curswarm at any element. A crew of named cursors draws the boxes, types the words and drags out the copies until your real page is standing there.</p>
+        <div class="actions">
+          <button class="install" data-copy="npm i curswarm"><code>npm i curswarm</code><span class="verb">Copy</span></button>
+          <button class="button" id="again">Build it again</button>
+        </div>
+      </div>
+      <div class="mosaic" id="mosaic" aria-hidden="true"></div>
+    </div>
+    <p class="hint" data-curswarm-ignore>
+      <svg viewBox="-1 -1 16 21" aria-hidden="true"><path d="M0 0 L0 16.4 L4.4 12.5 L7.1 18.7 L10 17.4 L7.3 11.4 L13.2 11.1 Z" fill="#1b0f3b" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      <span>Scroll. The floor is loose.</span>
+    </p>
+  </section>
+
+  <section class="sheet" id="moves" data-dwell="0.7" data-fall="1.35">
+    <h2>Every page comes down to four moves</h2>
+    <div class="moves">
+      <article>
+        <div class="stage draw"><i></i><i></i><i></i><i></i><i></i></div>
+        <h3>Draw</h3><p>Backgrounds and borders are dragged out from the corner, with their size.</p>
+      </article>
+      <article>
+        <div class="stage type"><b>The letters were here all along. Nobody had typed them yet.</b></div>
+        <h3>Type</h3><p>Your own text, letter by letter. It never leaves the page or changes line.</p>
+      </article>
+      <article>
+        <div class="stage place"><img src="./img/jellyfish.webp" alt="Three blue and orange jellyfish with long red tentacles" width="680" height="976"><img src="./img/moths.webp" alt="Moths with spread wings on a dark ground" width="480" height="678"></div>
+        <h3>Place</h3><p>Images, video, canvas, SVG and form fields are placed whole.</p>
+      </article>
+      <article>
+        <div class="stage copy"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <h3>Copy</h3><p>Three siblings that match? One is built, the rest are option-dragged from it.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="sheet" id="scroll" data-dwell="3.4" data-fall="1.35">
+    <div class="scrub">
+      <div class="scrub-copy">
+        <h2>Scroll is the playhead</h2>
+        <p>The whole build is one fixed timeline, so any moment can be shown at any time. Go down to build. Go back up to take it apart.</p>
+        <code class="call">swarm.scrub()</code>
+      </div>
+      <div class="board" id="board">
+        <div class="plate-page">
+          <header><strong>Art Forms in Nature</strong><span>Ernst Haeckel, 1899 to 1904</span></header>
+          <div class="plate-lead">
+            <img src="./img/hummingbirds.webp" alt="Hummingbirds with green, red and orange feathers among leaves" width="680" height="954">
+            <div>
+              <h3>One hundred plates of things that grow, swim and swarm</h3>
+              <p>Haeckel drew what he saw through the microscope and in the field, then arranged it so carefully that architects borrowed it.</p>
+              <div class="pill">See plate 99</div>
+            </div>
+          </div>
+          <div class="plate-row">
+            <figure><img src="./img/jellyfish.webp" alt="Jellyfish" width="680" height="976"><figcaption>Plate 8, jellyfish</figcaption></figure>
+            <figure><img src="./img/moths.webp" alt="Moths" width="480" height="678"><figcaption>Plate 58, moths</figcaption></figure>
+            <figure><img src="./img/bats.webp" alt="Bats" width="480" height="668"><figcaption>Plate 67, bats</figcaption></figure>
+          </div>
+        </div>
+      </div>
+      <div class="lanes" aria-hidden="true"><div class="rows" id="lanes"></div><div class="head" id="head"><span id="clock">0.0 s</span></div></div>
+    </div>
+  </section>
+
+  <section class="sheet" id="play" data-dwell="0.7" data-fall="1.35">
+    <div class="lab">
+      <form class="panel" id="panel">
+        <h2>Direct your own swarm</h2>
+        <label class="field"><span>Your words</span><input id="words" type="text" maxlength="42" value="Many hands, light work" autocomplete="off" spellcheck="false"></label>
+        <label class="field"><span>Cursors <output id="cursors-out">12</output></span><span class="range"><i class="track"><i class="fill"><b></b></i></i><input id="cursors" type="range" min="1" max="24" value="12"></span></label>
+        <label class="field"><span>Seconds <output id="seconds-out">4</output></span><span class="range"><i class="track"><i class="fill"><b></b></i></i><input id="seconds" type="range" min="1" max="10" value="4"></span></label>
+        <fieldset class="field"><legend>Start from</legend>
+          <div class="seg">
+            <label><input type="radio" name="order" value="reading" checked><span>The top</span></label>
+            <label><input type="radio" name="order" value="center"><span>The middle</span></label>
+            <label><input type="radio" name="order" value="scatter"><span>Anywhere</span></label>
+          </div>
+        </fieldset>
+        <div class="actions">
+          <button class="button" type="submit">Build</button>
+          <button class="button quiet" type="button" id="back">Take apart</button>
+          <button class="button quiet" type="button" id="sound" aria-pressed="false">Sound off</button>
+        </div>
+        <pre class="code"><code id="recipe"></code></pre>
+      </form>
+      <div class="canvas" id="lab">
+        <div class="lab-title" id="lab-title">Many hands, light work</div>
+        <div class="lab-photo"><img src="./img/hummingbirds.webp" alt="" width="680" height="954"></div>
+        <div class="lab-block"><p>This is an ordinary piece of HTML. The swarm reads it, plans who does what, and gets to work.</p></div>
+        <div class="lab-dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+    </div>
+  </section>
+
+</div>
+<div id="track" aria-hidden="true"></div>
+
+<div id="docs">
+  <section class="sheet landing" id="start">
+    <h2>Put a swarm on it</h2>
+    <div class="ways">
+      <div><h3>From npm</h3><pre class="code"><code>npm i curswarm
+
+import { curswarm } from 'curswarm'
+
+const swarm = curswarm('#hero')
+await swarm.play()</code></pre></div>
+      <div><h3>With one tag</h3><pre class="code"><code>&lt;script type="module"
+  src="curswarm.min.js"&gt;&lt;/script&gt;
+
+&lt;main data-curswarm&gt;
+  Your page, unchanged
+&lt;/main&gt;</code></pre></div>
+      <div><h3>In React</h3><pre class="code"><code>import { useCurswarm }
+  from 'curswarm/react'
+
+const [ref] = useCurswarm({
+  autoplay: 'visible'
+})</code></pre></div>
+    </div>
+  </section>
+
+  <div class="doc">
+    <section class="bend"><h2>Your page, not a copy</h2>
+      <div class="two">
+        <p>Curswarm never redraws your page. It hides what has not been built yet and reveals it in step with the cursors, so fonts, gradients, line breaks and links are exactly yours. When it finishes, or you stop it half way, the markup is what it was before.</p>
+        <p>Screen readers and search engines can read the text the whole time. Visitors who prefer reduced motion get the finished page straight away.</p>
+      </div>
+    </section>
+
+    <section class="bend"><h2>Controls</h2>
+      <dl class="api">
+        <div><dt>play()</dt><dd>Build the page. The promise resolves when it is finished.</dd></div>
+        <div><dt>reverse()</dt><dd>Take it apart again.</dd></div>
+        <div><dt>pause()</dt><dd>Hold everything where it is.</dd></div>
+        <div><dt>seek(0.5)</dt><dd>Jump to any moment from 0 to 1.</dd></div>
+        <div><dt>scrub()</dt><dd>Tie the build to scrolling, or to a function of your own.</dd></div>
+        <div><dt>finish()</dt><dd>Show the finished page now.</dd></div>
+        <div><dt>set({ … })</dt><dd>Change any option while it runs.</dd></div>
+        <div><dt>on('done', fn)</dt><dd>Also ready, progress, play and pause. Returns a function that stops listening.</dd></div>
+        <div><dt>destroy()</dt><dd>Remove every trace.</dd></div>
+      </dl>
+    </section>
+
+    <section class="bend"><h2>Options</h2>
+      <dl class="api">
+        <div><dt>cursors</dt><dd>How many work at once. Matches the size of the page unless you say otherwise.</dd></div>
+        <div><dt>duration</dt><dd>Seconds for the whole build, however long the page is.</dd></div>
+        <div><dt>autoplay</dt><dd>true to start at once, 'visible' to wait until it is on screen.</dd></div>
+        <div><dt>order</dt><dd>'reading', 'center', 'scatter', or a function that ranks each piece.</dd></div>
+        <div><dt>names, colors</dt><dd>Your team, your palette. names: false hides the tags.</dd></div>
+        <div><dt>scale</dt><dd>Cursor size.</dd></div>
+        <div><dt>sound</dt><dd>Quiet clicks and key taps, made in the browser.</dd></div>
+        <div><dt>shy</dt><dd>Cursors step aside for the visitor's pointer. On by default.</dd></div>
+        <div><dt>seed</dt><dd>The same seed always gives the same choreography.</dd></div>
+      </dl>
+    </section>
+
+    <section class="bend"><h2>In your HTML</h2>
+      <dl class="api">
+        <div><dt>data-curswarm-ignore</dt><dd>Leave this element alone.</dd></div>
+        <div><dt>data-curswarm-whole</dt><dd>Place this element in one piece instead of building it.</dd></div>
+      </dl>
+    </section>
+
+    <section class="bend"><h2>Where it comes from</h2>
+      <div class="two">
+        <p>Curswarm is a rewrite of <a href="https://github.com/surfsky/swarm-cursors-js">swarm-cursors-js</a> by surfsky, which was inspired by <a href="https://califa.github.io/swarm-site/">Joel Califa's Swarm</a> and <a href="https://github.com/DhvanilPatel/swarm-cursors">DhvanilPatel's extension</a>. The idea is theirs. The timeline, the scrubbing and building your real page are new here.</p>
+        <p>The plates are from Ernst Haeckel's Kunstformen der Natur, in the public domain, by way of Wikimedia Commons. Curswarm is free to use under the MIT licence.</p>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <div class="giant" id="giant" aria-hidden="true"></div>
+    <a class="button" href="#canvas" data-go="0">Climb back up</a>
+  </footer>
+</div>
+</main>
+
+<div id="you" aria-hidden="true"><span>You</span></div>
+<script type="module" src="./src/main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+{
+  "name": "curswarm",
+  "version": "0.1.0",
+  "description": "A swarm of multiplayer cursors that builds your real page, on a timeline you can play, reverse or tie to scroll.",
+  "type": "module",
+  "license": "MIT",
+  "sideEffects": [
+    "./dist/auto.js",
+    "./dist/curswarm.min.js"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./auto": {
+      "types": "./dist/auto.d.ts",
+      "default": "./dist/auto.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "default": "./dist/react.js"
+    }
+  },
+  "unpkg": "./dist/curswarm.min.js",
+  "jsdelivr": "./dist/curswarm.min.js",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "cursor",
+    "swarm",
+    "animation",
+    "multiplayer",
+    "scroll",
+    "timeline",
+    "zero-dependency"
+  ],
+  "scripts": {
+    "dev": "vite site",
+    "build": "npm run build:lib && npm run build:site",
+    "build:lib": "rm -rf dist && tsc -p tsconfig.build.json && esbuild src/auto.ts --bundle --minify --format=esm --target=es2022 --outfile=dist/curswarm.min.js",
+    "build:site": "vite build site",
+    "preview": "vite preview site",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:browser": "playwright test",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build:lib"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@fontsource-variable/anybody": "^5.3.1",
+    "@fontsource-variable/instrument-sans": "^5.3.1",
+    "@fontsource-variable/martian-mono": "^5.3.1",
+    "@playwright/test": "^1.65.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}
