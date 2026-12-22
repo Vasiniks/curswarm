@@ -198,6 +198,8 @@ function startWorld(): boolean {
   const info = probe?.getExtension('WEBGL_debug_renderer_info')
   const software = !!info && /swiftshader|llvmpipe|software|basic render/i.test(String(probe!.getParameter(info.UNMASKED_RENDERER_WEBGL)))
   probe?.getExtension('WEBGL_lose_context')?.loseContext()
+  // Without a graphics card this would run at a few frames a second. The plain site stays quick. ?gl asks for it anyway.
+  if (software && !new URLSearchParams(location.search).has('gl')) { root.classList.remove('gl'); return false }
   const small = innerWidth < 820
   let world: World
   try { world = new World($<HTMLCanvasElement>('#world'), software ? 700 : small ? 2600 : (navigator.hardwareConcurrency || 8) < 6 ? 4200 : 7000) } catch (e) { console.info('Plain page:', e); root.classList.remove('gl'); return false }

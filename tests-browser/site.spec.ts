@@ -4,7 +4,7 @@ const open = async (page: Page) => {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
-  await page.goto('http://127.0.0.1:5188/')
+  await page.goto('http://127.0.0.1:5188/?gl') // the full site, also on machines without a graphics card
   await page.waitForFunction(() => !document.documentElement.classList.contains('waiting'))
   return errors
 }
@@ -20,7 +20,7 @@ for (const [layer, share] of [[0, 0.3], [2, 3.4], [3, 0.7]] as const) {
     await open(page)
     await jump(page, layer, share - 0.01)
     // Each layer is built once. Wait for that.
-    await expect.poll(() => page.evaluate((i) => (window as any).__site.sheets[i].swarms.every((w: any) => w.progress === 1), layer), { timeout: 20_000 }).toBe(true)
+    await expect.poll(() => page.evaluate((i) => (window as any).__site.sheets[i].swarms.every((w: any) => w.progress === 1), layer), { timeout: process.env.CI || process.env.GPU === 'off' ? 60_000 : 15_000 }).toBe(true)
     await page.addStyleTag({ content: '#crew,#you{display:none!important}' })
     await page.evaluate(() => { const c = (window as any).__site; c.sharp(); c.freeze(true) }) // the swarm and the colours hold still
     await page.waitForTimeout(150)
