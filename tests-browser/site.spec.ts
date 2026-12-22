@@ -54,6 +54,24 @@ test('jumping straight to the end leaves nothing behind', async ({ page }) => {
   expect(errors).toEqual([])
 })
 
+test('a layer skipped between two slow frames stops building', async ({ page }) => {
+  await open(page)
+  await jump(page, 2, 1.5) // half built
+  expect(await page.locator('#board [data-curswarm-job]').count()).toBeGreaterThan(0)
+  await page.evaluate(async () => {
+    const { sheets, state } = (window as any).__cave
+    scrollTo(0, sheets[4].start + state().H / 2)
+    for (let i = 0; i < 6; i++) await new Promise<void>((next) => requestAnimationFrame(() => {
+      const until = performance.now() + 300
+      while (performance.now() < until); // a very slow frame
+      next()
+    }))
+  })
+  await expect.poll(async () => (await state(page)).at).toBe(4)
+  expect(await page.locator('canvas:visible').count()).toBe(0)
+  expect(await page.locator('#board [data-curswarm-job]').count()).toBe(0)
+})
+
 test('the scroll layer builds going down and empties going up', async ({ page }) => {
   await open(page)
   const left = () => page.locator('#board [data-curswarm-job]').count()

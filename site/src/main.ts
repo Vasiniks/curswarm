@@ -294,8 +294,14 @@ function startCave(): boolean {
     at = i
     sheets.forEach((s, n) => s.el.classList.toggle('on', n === i))
     docs.classList.toggle('off', i !== sheets.length - 1)
-    if (i === 1) loopDemos(true)
-    if (i === 3 && !sheets[3].seen) void lab.play()
+    // Slow frames can skip layers altogether, so every other layer is put in order here.
+    loopDemos(i === 1)
+    sheets.forEach((s, n) => {
+      if (n === i) return
+      const done = n < i || (s.seen && n !== 2) ? 1 : 0
+      for (const w of s.swarms) { w.pause(); if (w.progress !== done) w.seek(done) }
+    })
+    if (i === 3 && lab.progress === 0) void lab.play()
     sheets[i].seen = true
   }
   const leaves = (i: number) => {
