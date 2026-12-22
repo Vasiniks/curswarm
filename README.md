@@ -2,11 +2,13 @@
 
 A swarm of multiplayer cursors that builds your real page: drawing the boxes, typing the text, placing the images and option-dragging the copies. Play it, reverse it, or tie it to scroll. No dependencies, about 9 KB gzipped.
 
-![The demo site: the page sags, cracks into slabs and falls away to the next layer, then a sample page builds itself as you scroll](docs/preview.webp)
+**[See it live: vasiniks.github.io/curswarm](https://vasiniks.github.io/curswarm/)**
+
+[![The demo site: the page sags, cracks into slabs and falls away to the next layer, then a sample page builds itself as you scroll](docs/preview.webp)](https://vasiniks.github.io/curswarm/)
 
 ## Demo site
 
-The site in [`site/`](site) is a stack of coloured layers. Scroll, and the screen caves in and drops you onto the next one. On the way down:
+[The demo site](https://vasiniks.github.io/curswarm/) is a stack of coloured layers. Scroll, and the screen caves in and drops you onto the next one. On the way down:
 
 - **Canvas:** a swarm builds the headline as the page loads.
 - **Moves:** drawing, typing, placing and copying, each on a loop.
@@ -14,7 +16,7 @@ The site in [`site/`](site) is a stack of coloured layers. Scroll, and the scree
 - **Play:** type your own words, pick the cursors, seconds and order, and copy the code.
 - **Docs:** every control and option.
 
-It is not hosted anywhere yet. To run it:
+Its source is in [`site/`](site), and every push to `main` that passes the tests is published. To run it yourself:
 
 ```bash
 git clone https://github.com/Vasiniks/curswarm.git

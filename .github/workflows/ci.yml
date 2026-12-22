@@ -33,6 +33,10 @@ jobs:
           name: site
           path: site/dist
           retention-days: 14
+      - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: site/dist
 
   browser:
     name: Browser tests
@@ -53,3 +57,19 @@ jobs:
           name: browser-test-results
           path: test-results
           retention-days: 7
+
+  deploy:
+    name: Publish the demo site
+    needs: [build, browser]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v5
