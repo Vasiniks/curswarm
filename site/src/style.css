@@ -16,8 +16,8 @@ html.lenis { height: auto }
 html { background: var(--peri); color: var(--ink); -webkit-text-size-adjust: 100%; scrollbar-width: none }
 html::-webkit-scrollbar { display: none }
 body { font: 400 17px/1.5 'Instrument Sans', system-ui, sans-serif; overflow-x: clip; -webkit-font-smoothing: antialiased }
-h1, h2, h3, .lab-title, .giant { font-family: Anybody, system-ui, sans-serif; font-weight: 800; font-stretch: 87.5%; line-height: .94; letter-spacing: -.02em; text-wrap: balance }
-code, pre { font-family: 'Martian Mono', ui-monospace, monospace; font-stretch: 87.5% }
+h1, h2, h3, .lab-title, .giant { font-family: Anybody, system-ui, sans-serif; font-weight: 800; font-stretch: semi-condensed; line-height: .94; letter-spacing: -.02em; text-wrap: balance }
+code, pre { font-family: 'Martian Mono', ui-monospace, monospace; font-stretch: semi-condensed }
 img { display: block }
 a { color: inherit }
 button, input { font: inherit; color: inherit }
@@ -30,7 +30,7 @@ button, input { font: inherit; color: inherit }
 .bar { position: fixed; inset: 0 0 auto; z-index: 30; display: flex; align-items: flex-start; justify-content: space-between; padding: 16px var(--pad); pointer-events: none }
 .bar a { pointer-events: auto; text-decoration: none }
 .mark, nav { background: var(--ink); color: #fff; border-radius: 12px }
-.mark { display: flex; gap: 9px; align-items: center; height: 44px; padding: 0 16px 2px 14px; font: 800 21px/1 Anybody; font-stretch: 87.5%; letter-spacing: -.02em }
+.mark { display: flex; gap: 9px; align-items: center; height: 44px; padding: 0 16px 2px 14px; font: 800 21px/1 Anybody; font-stretch: semi-condensed; letter-spacing: -.02em }
 .mark svg { width: 15px; height: 20px; transition: transform .3s cubic-bezier(.3, 1.6, .5, 1) }
 .mark:hover svg { transform: translate(-3px, -3px) rotate(-8deg) }
 nav { display: flex; gap: 2px; padding: 5px }
@@ -75,7 +75,7 @@ nav a[aria-current] { background: var(--blue) }
 .named span { position: absolute; left: 22px; top: 31px }
 .named.big svg { width: 84px; height: 112px }
 .named.big span { left: 58px; top: 88px; font-size: 26px; padding: 6px 16px 8px; border-radius: 9px }
-.label { position: absolute; left: 0; top: 0; visibility: hidden; color: #fff; font: 800 22px/1 Anybody; font-stretch: 87.5%; white-space: nowrap; will-change: transform }
+.label { position: absolute; left: 0; top: 0; visibility: hidden; color: #fff; font: 800 22px/1 Anybody; font-stretch: semi-condensed; white-space: nowrap; will-change: transform }
 #marquee { position: absolute; left: 0; top: 0; visibility: hidden; border: 3px solid var(--blue) }
 #marquee i { position: absolute; width: 15px; height: 15px; margin: -9px; background: #fff; border: 3px solid var(--blue) }
 #marquee i:nth-child(1) { left: 0; top: 0 } #marquee i:nth-child(2) { left: 50%; top: 0 } #marquee i:nth-child(3) { left: 100%; top: 0 }
@@ -116,7 +116,7 @@ h1 { font-size: calc(var(--u) * 9.8); font-weight: 900; line-height: .86; letter
 .draw i:nth-child(4) { inset: 60% 56% 8% 8%; border: 5px solid var(--grape) }
 .draw i:nth-child(5) { inset: 60% 8% 8% 48%; background: var(--blue); border-radius: 999px }
 .type { background: var(--grape); color: var(--pink); padding: 8% }
-.type b { display: block; font: 800 calc(var(--u) * 2.75)/1.02 Anybody; font-stretch: 87.5%; letter-spacing: -.02em }
+.type b { display: block; font: 800 calc(var(--u) * 2.75)/1.02 Anybody; font-stretch: semi-condensed; letter-spacing: -.02em }
 .place { background: #ffc49f }
 .place img { position: absolute; object-fit: cover }
 .place img:nth-child(1) { left: 0; top: 0; width: 72%; height: 78% }
@@ -133,7 +133,7 @@ h1 { font-size: calc(var(--u) * 9.8); font-weight: 900; line-height: .86; letter
 .board { background: #fbfaff; color: var(--ink); border-radius: 6px; overflow: clip; min-height: 0; contain: layout paint }
 .plate-page { display: flex; flex-direction: column; gap: calc(var(--u) * 1.3); height: 100%; padding: calc(var(--u) * 1.6) }
 .plate-page header { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: calc(var(--u) * .8); border-bottom: 2px solid var(--ink); font-size: max(11px, calc(var(--u) * 1.05)) }
-.plate-page strong { font: 800 calc(var(--u) * 1.7)/1 Anybody; font-stretch: 87.5% }
+.plate-page strong { font: 800 calc(var(--u) * 1.7)/1 Anybody; font-stretch: semi-condensed }
 .plate-lead { display: grid; grid-template-columns: .85fr 1fr; gap: calc(var(--u) * 1.6); flex: 1.45; min-height: 0 }
 .plate-lead img { width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: 50% 12%; border-radius: 4px }
 .plate-lead h3 { font-size: calc(var(--u) * 3); font-weight: 800 }
@@ -197,7 +197,7 @@ h1 { font-size: calc(var(--u) * 9.8); font-weight: 900; line-height: .86; letter
 .api { border-top: 2px solid var(--ink) }
 .api div { display: grid; grid-template-columns: minmax(0, 15em) minmax(0, 1fr); gap: 20px; padding: 15px 0; border-bottom: 1px solid #1b0f3b4d; transition: padding .25s cubic-bezier(.2, .8, .3, 1), background .25s }
 .api div:hover { background: #fff; padding-left: 16px }
-.api dt { font: 500 15px/1.6 'Martian Mono', monospace; font-stretch: 87.5% }
+.api dt { font: 500 15px/1.6 'Martian Mono', monospace; font-stretch: semi-condensed }
 footer { display: grid; justify-items: center; gap: 5vh; margin-top: 18vh; padding: 0 0 7vh }
 .giant { display: flex; justify-content: center; font-size: 18.4vw; font-weight: 900; line-height: .9; letter-spacing: -.03em; white-space: nowrap; user-select: none }
 .gl .giant { width: 100%; color: transparent }
