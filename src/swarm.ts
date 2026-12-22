@@ -324,7 +324,7 @@ export class Swarm {
 
   private tick = (now: number) => {
     if (!this.dir) return
-    const dt = this.last ? Math.min(0.05, (now - this.last) / 1000) : 1 / 60
+    const dt = this.last ? Math.min(0.25, (now - this.last) / 1000) : 1 / 60
     this.last = now
     const rate = this.line.total / this.duration
     this.go(this.t + dt * rate * this.dir)

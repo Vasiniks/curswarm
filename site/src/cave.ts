@@ -174,6 +174,12 @@ export class Cave {
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true)
   }
 
+  /** Draw fewer pixels when the graphics hardware cannot keep up. */
+  coarser(): void {
+    const { canvas } = this
+    this.resize(canvas.width / this.dpr, canvas.height / this.dpr, this.dpr * 0.6)
+  }
+
   resize(w: number, h: number, dpr: number): void {
     this.dpr = dpr
     this.canvas.width = Math.round(w * dpr)

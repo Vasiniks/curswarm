@@ -209,12 +209,12 @@ footer { display: grid; justify-items: center; gap: 5vh; margin-top: 18vh; paddi
   .hero { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); align-content: start; gap: 18px }
   h1 { font-size: calc(var(--u) * 7.9) }
   .lead { font-size: 16px; margin: 14px 0 }
-  .mosaic { --t: clamp(7px, (100svh - 545px) / 12, 30px); justify-self: start; align-self: start }
+  .mosaic { --t: clamp(7px, (100svh - 565px) / 12, 30px); justify-self: start; align-self: start }
   .hint { bottom: 24px; left: auto; right: 16px }
   .lab-title { --k: .74 }
   .moves { grid-template-columns: 1fr 1fr; gap: 14px }
   .moves article:nth-child(even) { translate: none }
-  .stage { height: min(var(--u) * 26, (100svh - 406px) / 2) }
+  .stage { height: min(var(--u) * 26, (100svh - 430px) / 2) }
   .type b { font-size: calc(var(--u) * 2.5) }
   .moves h3 { margin: 9px 0 2px; font-size: 20px }
   .moves p { font-size: 13px; line-height: 1.32 }

@@ -88,6 +88,7 @@ for (const [name, width, height] of [['phone', 390, 844], ['small phone', 360, 6
     const bad = await page.evaluate(() => {
       const caving = document.documentElement.classList.contains('caving')
       const out: string[] = []
+      const over: string[] = []
       if (document.documentElement.scrollWidth > innerWidth) out.push(`page is ${document.documentElement.scrollWidth} wide`)
       for (const s of document.querySelectorAll<HTMLElement>('.sheet')) {
         const o = s.getBoundingClientRect()
@@ -97,10 +98,14 @@ for (const [name, width, height] of [['phone', 390, 844], ['small phone', 360, 6
           if (r.right > o.right + 1 || r.left < o.left - 1 || (caving && r.bottom > o.bottom + 1)) out.push(`${s.id}: ${e.tagName}.${e.className} ${Math.round(r.right - o.right)},${Math.round(r.bottom - o.bottom)}`)
         }
       }
-      return { caving, out }
+      if (!caving) {
+        document.documentElement.classList.add('caving')
+        for (const s of document.querySelectorAll<HTMLElement>('.sheet')) if (s.scrollHeight > s.clientHeight + 4) over.push(`${s.id} is ${s.scrollHeight - s.clientHeight} too tall`)
+      }
+      return { caving, out, over }
     })
     // Only a phone on its side is too short for full-screen layers.
-    expect(bad.caving).toBe(name !== 'landscape phone')
+    expect(bad.caving, bad.over.join(', ')).toBe(name !== 'landscape phone')
     expect(bad.out).toEqual([])
     expect(errors).toEqual([])
   })

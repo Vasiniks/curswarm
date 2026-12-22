@@ -246,6 +246,7 @@ function startCave(): boolean {
     scratch.width = Math.round(W * dpr)
     scratch.height = Math.round(H * dpr)
     cave.resize(W, H, dpr)
+    steps = 0
     let y = 0
     for (const s of sheets) { s.start = y; y += (s.dwell + s.fall) * H }
     end = sheets[sheets.length - 1].start
@@ -284,6 +285,7 @@ function startCave(): boolean {
   let at = -1 // the sheet we are resting on
   let falling = -1 // the sheet that is giving way
   let pair: [number, number] = [0, 0]
+  let slow = 0, steps = 0
   let slip = 0 // how far the docs scrolled on while the last fall was still settling
   const weak: [number, number] = [0.5, 0.5]
 
@@ -308,7 +310,7 @@ function startCave(): boolean {
 
   const frame = (now: number) => {
     raf = 0
-    const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60
+    const dt = last ? Math.min(0.25, (now - last) / 1000) : 1 / 60
     const goal = Math.max(0, scrollY)
     const landed = at === sheets.length - 1 && goal >= end
     cur = landed ? goal : cur + (goal - cur) * (1 - Math.exp(-dt * 8.5))
@@ -321,6 +323,9 @@ function startCave(): boolean {
 
     if (c > 0 && c < 1) {
       if (falling !== i) { leaves(i); canvas.classList.add('on') }
+      // Six slow frames in a row: this machine needs an easier picture. At most three steps down.
+      slow = dt > 0.045 ? slow + 1 : 0
+      if (slow > 5 && steps < 3) { cave.coarser(); steps++; slow = 0 }
       const hold = pointer.seen ? 0.3 : 0
       const k = 1 - Math.exp(-dt * 4)
       weak[0] += (s.look.at[0] * (1 - hold) + pointer.x * hold - weak[0]) * k
