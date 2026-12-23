@@ -36,7 +36,7 @@ export class Tangram {
     const turn = t / (HOLD + MOVE) + this.first, n = Math.floor(turn)
     const p = Math.max(0, (turn - n) * (HOLD + MOVE) - HOLD) / MOVE
     const from = FIGURES[n % FIGURES.length], to = FIGURES[(n + 1) % FIGURES.length]
-    const [line, tint, guide] = this.colors, px = k / s, knob = Math.min(5, 1.5 + s / k * 0.35) * px
+    const [line, guide, ...fills] = this.colors, px = k / s, knob = Math.min(5, 1.5 + s / k * 0.35) * px
     const now = from.map((a, i) => {
       const b = to[i]
       const e = snap(Math.min(1, Math.max(0, p * 1.55 - i * 0.078)))
@@ -62,7 +62,7 @@ export class Tangram {
     c.strokeStyle = line
     c.lineWidth = 1.5 * px
     c.lineJoin = 'round'
-    now.forEach((v, i) => { trace(v); if (i % 3 === 0) { c.fillStyle = tint; c.fill() } c.stroke() })
+    now.forEach((v, i) => { trace(v); c.fillStyle = fills[i % fills.length]; c.fill(); c.stroke() })
     c.fillStyle = line
     for (const v of now) for (const [x, y] of v) c.fillRect(x - knob / 2, y - knob / 2, knob, knob)
   }

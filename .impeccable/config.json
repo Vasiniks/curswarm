@@ -29,6 +29,24 @@
         ],
         "createdAt": "2026-12-23T01:57:57.611Z",
         "reason": "Claude: false positive, the scan pairs resting text with the hover strip's colour; hover text is white on the blue strip, 6.1:1"
+      },
+      {
+        "rule": "gray-on-color",
+        "value": "*",
+        "files": [
+          "site/index.html"
+        ],
+        "createdAt": "2026-12-23T05:35:10.532Z",
+        "reason": "Claude: measured, button text turns white on hover, 6.1:1 on the blue"
+      },
+      {
+        "rule": "tight-leading",
+        "value": "*",
+        "files": [
+          "site/index.html"
+        ],
+        "createdAt": "2026-12-23T05:35:11.316Z",
+        "reason": "Claude: measured, only large headings are set below 1.3"
       }
     ]
   }

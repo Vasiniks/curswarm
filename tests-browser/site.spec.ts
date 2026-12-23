@@ -179,48 +179,91 @@ test('without WebGL it is a plain page that still gets built', async ({ page }) 
   expect(errors).toEqual([])
 })
 
-test('the things the crew makes on the first screen work', async ({ page }) => {
-  const errors = await open(page)
-  await page.evaluate(() => (window as any).__site.tour(false))
-  const built = () => expect.poll(() => page.evaluate(() => { const { bench } = (window as any).__site; return bench.progress === 1 && !bench.playing }), { timeout: 40_000 }).toBe(true)
-  const wish = async (name: string) => { await page.locator('.wish').getByRole('button', { name }).click(); await expect(page.locator('#bench > *')).toHaveCount(1); await expect(page.locator('#bench')).toContainText(name === 'Calendar' ? 'Mo' : name === 'Sketchpad' ? 'Undo' : 'Next plate'); await built() }
-  await built()
-  const pad = page.getByRole('button', { name: 'Kick, step 2' })
-  await pad.click()
-  await expect(pad).toHaveAttribute('aria-pressed', 'true')
-  await page.locator('.drums').getByRole('button', { name: 'Play' }).click()
-  await expect(page.locator('.pad.now')).toHaveCount(4)
-  await wish('Calendar')
-  await page.locator('.days').getByRole('button', { name: '15', exact: true }).click()
-  await page.locator('.calendar').getByRole('button', { name: 'Next' }).click()
-  await page.locator('.calendar').getByRole('button', { name: 'Back' }).click()
-  await expect(page.locator('.days').getByRole('button', { name: '15', exact: true })).toHaveAttribute('aria-pressed', 'true')
-  await wish('Sketchpad')
-  const r = (await page.locator('.paper-pad canvas').boundingBox())!
-  await page.mouse.move(r.x + 40, r.y + 40)
-  await page.mouse.down()
-  await page.mouse.move(r.x + 160, r.y + 140, { steps: 6 })
-  await page.mouse.up()
-  await expect(page.locator('.paper-pad p')).toBeHidden()
-  await wish('Poster')
-  await page.locator('.print h3').fill('My own words')
-  await page.locator('.poster').getByRole('button', { name: 'Next plate' }).click()
-  await expect(page.locator('.print h3')).toHaveText('My own words')
-  const file = page.waitForEvent('download')
-  await page.locator('.poster').getByRole('button', { name: 'Save' }).click()
-  expect((await file).suggestedFilename()).toBe('poster.png')
-  expect(errors).toEqual([])
-})
+const samples: Record<string, (page: Page) => Promise<void>> = {
+  Dashboard: async (page) => {
+    await page.locator('.dash').getByRole('button', { name: 'Year' }).click()
+    await expect(page.locator('.bar-day')).toHaveCount(12)
+    await expect(page.locator('.fact').first()).toContainText('16,120')
+    await page.getByRole('checkbox', { name: 'Flat tyre, bike 118' }).click()
+    await expect(page.getByRole('checkbox', { name: 'Flat tyre, bike 118' })).toBeChecked()
+  },
+  Shop: async (page) => {
+    await page.getByRole('button', { name: 'Add Bats' }).click()
+    await expect(page.locator('.sum strong')).toHaveText('€46')
+    await page.locator('.shop').getByRole('button', { name: 'Sea' }).click()
+    await expect(page.locator('.card:visible')).toHaveCount(1)
+    await page.getByRole('button', { name: 'One Jellyfish fewer' }).click()
+    await expect(page.locator('.line')).toHaveCount(1)
+  },
+  Planner: async (page) => {
+    const plans = await page.locator('.plan').count()
+    await page.getByRole('button', { name: 'Add on Mon at 11' }).click()
+    await expect(page.locator('.plan')).toHaveCount(plans + 1)
+    await page.getByRole('button', { name: 'New plan' }).click()
+    await page.locator('.planner').getByRole('button', { name: 'Next' }).click()
+    await page.locator('.planner').getByRole('button', { name: 'Back' }).click()
+    await expect(page.getByRole('button', { name: 'New plan' })).toHaveAttribute('aria-pressed', 'true')
+    await page.getByRole('button', { name: 'Clear done' }).click()
+    await expect(page.locator('.plan')).toHaveCount(plans)
+  },
+  Beats: async (page) => {
+    const pad = page.getByRole('button', { name: 'Kick, step 2', exact: true })
+    await pad.click()
+    await expect(pad).toHaveAttribute('aria-pressed', 'true')
+    await page.locator('.beats').getByRole('button', { name: 'Play' }).click()
+    await expect(page.locator('.pad.now')).toHaveCount(6)
+    await page.locator('.beats').getByRole('button', { name: 'Broken' }).click()
+    await expect(pad).toHaveAttribute('aria-pressed', 'false')
+  },
+}
+for (const [name, use] of Object.entries(samples)) {
+  test(`the sample page works: ${name}`, async ({ page }) => {
+    test.setTimeout(120_000) // without a GPU the crew is slow
+    await page.setViewportSize({ width: 1440, height: 900 }) // small frames leave out the repair list
+    const errors = await open(page)
+    await page.evaluate(() => (window as any).__site.tour(false))
+    await page.locator('.wish').getByRole('button', { name }).click()
+    await expect(page.locator(`#bench .${{ Dashboard: 'dash', Shop: 'shop', Planner: 'planner', Beats: 'beats' }[name]}`)).toHaveCount(1)
+    await expect.poll(() => page.evaluate(() => { const { bench } = (window as any).__site; return bench.progress === 1 && !bench.playing }), { timeout: 90_000 }).toBe(true)
+    await use(page)
+    expect(errors).toEqual([])
+  })
+}
 
-test('the crew makes one thing after another until you use one', async ({ page }) => {
+test('the crew makes one page after another until you use one', async ({ page }) => {
+  test.setTimeout(60_000)
   await open(page)
   await page.evaluate(() => (window as any).__site.tour(false))
-  await expect(page.locator('.drums')).toHaveCount(1)
-  await expect(page.locator('.calendar')).toHaveCount(1, { timeout: 40_000 })
-  await page.locator('.calendar h3').click()
-  await page.waitForTimeout(5500)
-  await expect(page.locator('.calendar')).toHaveCount(1)
+  await expect(page.locator('.dash')).toHaveCount(1)
+  await expect(page.locator('.shop')).toHaveCount(1, { timeout: 40_000 })
+  await page.locator('.shop h3').click()
+  await page.waitForTimeout(9500)
+  await expect(page.locator('.shop')).toHaveCount(1)
 })
+
+for (const [width, height] of [[1440, 900], [390, 844], [360, 640]]) {
+  test(`every sample page fits its frame at ${width} by ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await open(page)
+    await page.evaluate(() => (window as any).__site.tour(false))
+    for (const name of ['Dashboard', 'Shop', 'Planner', 'Beats']) {
+      await page.locator('.wish').getByRole('button', { name }).click()
+      const bad = () => page.evaluate(() => {
+        const o = document.querySelector('#bench')!.getBoundingClientRect()
+        return [...document.querySelectorAll<HTMLElement>('#bench :is(h3,h4,button,strong,.gauge,img,output)')].flatMap((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > o.right || r.bottom > o.bottom || r.left < o.left || r.height < 8 && !e.matches('.gauge')) ? [`${e.tagName}.${e.className} ${e.textContent!.slice(0, 16)} ${Math.round(r.right - o.right)},${Math.round(r.bottom - o.bottom)} h${Math.round(r.height)}`] : [] })
+      })
+      await expect.poll(() => page.locator('#bench h3').innerText()).toBe({ Dashboard: 'Harbour Bikes', Shop: 'Plate shop', Beats: 'Beats' }[name] ?? await page.locator('.planner h3').innerText())
+      expect(await bad(), name).toEqual([])
+    }
+    const spills = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.lab-nav, .lab-title, .lab-block, .lab-stats, .lab-stats div, .note, .panel')].flatMap((e) => {
+      const o = e.getBoundingClientRect(), r = document.createRange()
+      r.selectNodeContents(e)
+      const t = r.getBoundingClientRect()
+      return t.bottom > o.bottom + 1 || t.right > o.right + 1 ? [`${e.className} ${Math.round(t.right - o.right)},${Math.round(t.bottom - o.bottom)}`] : []
+    }))
+    expect(spills).toEqual([])
+  })
+}
 
 test('dragging a divider makes the words fill their new room', async ({ page }) => {
   const errors = await open(page)
@@ -260,6 +303,6 @@ test('scrolling away early still leaves the first screen finished', async ({ pag
   await open(page)
   await jump(page, 1, 0.3) // before the text beside the headline was begun
   await jump(page, 0, 0)
-  await expect.poll(() => page.locator('.say [data-curswarm-job], .wish [data-curswarm-job]').count(), { timeout: 15_000 }).toBe(0)
+  await expect.poll(() => page.locator('.said [data-curswarm-job], .wish [data-curswarm-job]').count(), { timeout: 15_000 }).toBe(0)
   await expect(page.locator('.lead')).toBeVisible()
 })

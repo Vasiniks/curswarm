@@ -140,7 +140,7 @@ precision highp int;
 in vec2 v_uv;
 in vec3 v_n;
 in float v_side, v_back, v_z;
-uniform sampler2D u_tex, u_tex2, u_mesh;
+uniform sampler2D u_tex, u_tex2, u_mesh, u_tint;
 uniform float u_over, u_asp, u_t, u_c, u_doc, u_has, u_dim, u_zoom, u_glow;
 uniform int u_mode, u_id, u_id2;
 uniform vec4 u_clip;
@@ -150,8 +150,14 @@ const vec3 DARK = vec3(.05, .06, .085);
 /* The ground of every layer is the same moving mesh, light or dark: red lines, green facets, blue signals. */
 vec3 ground(int id, vec2 p){
   vec4 m = texture(u_mesh, p / vec2(u_asp, 1.) * .5 + .5);
-  if (id == 1 || id == 3) return mix(mix(vec3(.078, .094, .13), vec3(.112, .134, .182), m.g), vec3(.36, .43, .56), m.r * .62) + vec3(.2, .34, .8) * m.b;
-  return mix(mix(mix(vec3(.893, .909, .935), vec3(.945, .955, .972), m.g), vec3(.5, .56, .67), m.r * .55), vec3(.14, .28, 1.), m.b * .85);
+  vec4 tint = texture(u_tint, p / vec2(u_asp, 1.) * .5 + .5);
+  bool dark = id == 1 || id == 3;
+  vec3 a = id == 0 ? vec3(.89, .907, .94) : id == 1 ? vec3(.085, .106, .225) : id == 2 ? vec3(.862, .932, .908) : id == 3 ? vec3(.158, .092, .238) : vec3(.915, .91, .957);
+  vec3 b = a + (dark ? vec3(.034, .042, .07) : vec3(.05, .042, .035));
+  vec3 c = mix(a, b, m.g);
+  c = c * (1. - tint.a * (dark ? .36 : .5)) + tint.rgb * (dark ? .36 : .5);
+  c = mix(c, dark ? vec3(.46, .5, .68) : vec3(.46, .5, .64), m.r * (dark ? .5 : .42));
+  return dark ? c + vec3(.24, .34, .7) * m.b : mix(c, vec3(.14, .28, 1.), m.b * .85);
 }
 vec3 sheet(int id, sampler2D tex, vec2 uv){
   vec3 g = ground(id, (uv * 2. - 1.) * vec2(u_asp, 1.));
@@ -199,7 +205,9 @@ ${COMMON}
 uniform vec2 u_px;
 flat out vec2 v_a, v_b, v_c;
 flat out vec3 v_edge, v_flip;
-flat out float v_light;
+flat out float v_light, v_grow, v_in;
+flat out vec3 v_hue;
+const vec3 HUES[6] = vec3[6](vec3(.35, .64, 1.), vec3(1., .48, .36), vec3(1., .78, .24), vec3(.24, .77, .56), vec3(.66, .55, 1.), vec3(1., .5, .7));
 float lift(vec2 g){ return .34 * sin(g.x * .8 + g.y * .5 - u_t * .45) + .3 * sin(h1(g.x * 3.7 + g.y * 19.1) * 6.283 + u_t * .36); }
 void main(){
   float half_ = float(gl_InstanceID % 2), id = float(gl_InstanceID / 2);
@@ -216,6 +224,12 @@ void main(){
   vec3 n = normalize(cross(q - p, r - p));
   n *= sign(n.z);
   v_light = clamp(.5 + dot(n.xy, vec2(-.6, .8)) * .85, 0., 1.);
+  // Now and then a triangle fills with colour from its middle, stays a while, and empties again.
+  float mine = h1(id * 1.31 + half_ * 77.7), age = u_t * .055 + mine * 30., pick = h1(floor(age) * 3.17 + mine * 911.);
+  v_grow = step(pick, .16) * smoothstep(0., .12, fract(age)) * smoothstep(1., .88, fract(age));
+  v_hue = HUES[int(floor(h1(pick * 57. + mine) * 5.999))];
+  float s1 = distance(v_a, v_b), s2 = distance(v_b, v_c), s3 = distance(v_c, v_a), half_way = (s1 + s2 + s3) * .5;
+  v_in = sqrt(max((half_way - s1) * (half_way - s2) * (half_way - s3) / half_way, 0.));
   vec2 at = gl_VertexID == 0 ? A : gl_VertexID == 1 ? B : C;
   gl_Position = vec4(at * 2. - 1., 0., 1.);
 }`
@@ -223,11 +237,13 @@ const MESH_FRAG = `#version 300 es
 precision highp float;
 flat in vec2 v_a, v_b, v_c;
 flat in vec3 v_edge, v_flip;
-flat in float v_light;
+flat in float v_light, v_grow, v_in;
+flat in vec3 v_hue;
 uniform vec2 u_px;
 uniform vec3 u_ptr;
 uniform float u_t, u_asp, u_dpr;
-out vec4 o;
+layout(location=0) out vec4 o;
+layout(location=1) out vec4 o_tint;
 /* Distance to an edge, and how far along it. */
 vec2 edge(vec2 p, vec2 a, vec2 b){ vec2 d = b - a; float s = clamp(dot(p - a, d) / dot(d, d), 0., 1.); return vec2(distance(p, a + d * s), s); }
 float signal(vec2 e, float name, float flip){
@@ -242,6 +258,8 @@ void main(){
   float you = u_ptr.z * exp(-dot(m, m) * 7.);
   float line = (1. - smoothstep(.15 * u_dpr, 1.05 * u_dpr, near)) * (.5 + .5 * you);
   line = max(line, 1. - smoothstep(1.3 * u_dpr, 2.3 * u_dpr, tip));
+  float full = step(.001, v_grow) * smoothstep(-.6, .6, (near - (1. - v_grow) * v_in) / u_dpr);
+  o_tint = vec4(v_hue * full, full);
   o = vec4(line, clamp(v_light + you * .25, 0., 1.), max(signal(x, v_edge.x, v_flip.x), max(signal(y, v_edge.y, v_flip.y), signal(z, v_edge.z, v_flip.z))), 1.);
 }`
 
@@ -442,6 +460,7 @@ export class World {
   private web: Prog
   private none: WebGLVertexArrayObject
   private woven: WebGLTexture
+  private tinted: WebGLTexture
   private loom: WebGLFramebuffer
   private wovenSize = ''
   private quad: WebGLVertexArrayObject
@@ -474,6 +493,7 @@ export class World {
     this.web = this.program(MESH_VERT, MESH_FRAG)
     this.none = gl.createVertexArray()!
     this.woven = gl.createTexture()!
+    this.tinted = gl.createTexture()!
     this.loom = gl.createFramebuffer()!
 
     const surface = (v: number[]) => {
@@ -622,6 +642,7 @@ export class World {
     gl.uniform1i(u.u_tex2, 1)
     gl.uniform1f(u.u_doc, f.doc)
     gl.uniform1i(u.u_mesh, 2)
+    gl.uniform1i(u.u_tint, 3)
     gl.uniform2f(u.u_px, canvas.width, canvas.height)
     const sheet = (mode: number, layer: number, o: { bare?: boolean; to?: number; place?: number[]; clip?: number[]; zoom?: number; dim?: number } = {}) => {
       gl.uniform1i(u.u_mode, mode)
@@ -703,16 +724,20 @@ export class World {
   private weave(f: Frame, common: (p: Prog) => void, count: number): void {
     const { gl, canvas: { width, height } } = this
     const { u } = this.web
-    gl.activeTexture(gl.TEXTURE2)
-    gl.bindTexture(gl.TEXTURE_2D, this.woven)
+    const both = [this.woven, this.tinted]
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.loom)
-    if (this.wovenSize !== `${width} ${height}`) {
-      this.wovenSize = `${width} ${height}`
+    const fresh = this.wovenSize !== `${width} ${height}`
+    this.wovenSize = `${width} ${height}`
+    both.forEach((t, i) => {
+      gl.activeTexture(gl.TEXTURE2 + i)
+      gl.bindTexture(gl.TEXTURE_2D, t)
+      if (!fresh) return
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.woven, 0)
-    }
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, t, 0)
+    })
+    if (fresh) gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1])
     common(this.web)
     gl.uniform2f(u.u_px, width, height)
     gl.uniform1f(u.u_dpr, this.dpr)
@@ -725,8 +750,11 @@ export class World {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     // Seen from afar, thin lines need the smaller copies.
     const far = f.kind === 'fly'
-    if (far) gl.generateMipmap(gl.TEXTURE_2D)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, far ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR)
+    both.forEach((_, i) => {
+      gl.activeTexture(gl.TEXTURE2 + i)
+      if (far) gl.generateMipmap(gl.TEXTURE_2D)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, far ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR)
+    })
     gl.activeTexture(gl.TEXTURE0)
   }
 

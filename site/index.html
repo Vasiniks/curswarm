@@ -47,23 +47,25 @@
     <div class="hero">
       <div class="set">
         <h1 id="set">
-          <span class="row"><span class="tile"><b>A swarm</b></span> <span class="tile"><b>of</b></span></span>
+          <span class="row"><span class="tile"><b>A swarm</b></span> <span class="tile pale-sky"><b>of</b></span></span>
           <span class="row"><span class="tile"><b>cursors</b></span></span>
-          <span class="row"><span class="tile"><b>builds</b></span> <span class="tile"><canvas id="picture" data-paint aria-hidden="true"></canvas></span></span>
-          <span class="row"><span class="tile"><b>your</b></span> <span class="tile"><b>page</b></span></span>
+          <span class="row"><span class="tile"><b>builds</b></span> <span class="tile sun"><canvas id="picture" data-paint aria-hidden="true"></canvas></span></span>
+          <span class="row"><span class="tile"><b>your</b></span> <span class="tile pale-coral"><b>page</b></span></span>
         </h1>
         <div id="grips" data-curswarm-ignore></div>
       </div>
+      <div class="said">
       <div class="say">
-          <p class="lead">Point Curswarm at any element. A crew of named cursors draws the boxes, types the words and drags out the copies until the real thing is standing there. Try what they just made.</p>
+          <p class="lead">Point Curswarm at any element and a crew of named cursors builds it, box by box and word by word. Every page they make here works. Try one.</p>
           <div class="actions">
             <button class="install" data-copy="npm i curswarm"><code>npm i curswarm</code><span class="verb">Copy</span></button>
             <button class="button" id="again">Build it again</button>
           </div>
       </div>
+      </div>
       <div class="make">
         <div class="wish" role="group" aria-label="What the crew makes">
-          <button type="button">Drums</button><button type="button">Calendar</button><button type="button">Sketchpad</button><button type="button">Poster</button>
+          <button type="button">Dashboard</button><button type="button">Shop</button><button type="button">Planner</button><button type="button">Beats</button>
         </div>
         <div id="bench" data-curswarm-ignore></div>
       </div>
@@ -96,11 +98,11 @@
 
   <section class="sheet" id="scroll" data-dwell="3.4" data-fall="1.6">
     <div class="scrub">
-      <div class="scrub-copy" id="scrub-copy">
+      <div class="scrub-copy" id="scrub-copy"><div class="note">
         <h2><b>Scroll</b> <b>is the</b> <b>playhead</b></h2>
         <p>The whole build is one fixed timeline, so any moment can be shown at any time. Go down to build. Go back up to take it apart.</p>
         <code class="call">swarm.scrub()</code>
-      </div>
+      </div></div>
       <div class="board" id="board">
         <div class="plate-page">
           <header><strong>Art Forms in Nature</strong><span>Ernst Haeckel, 1899 to 1904</span></header>
@@ -125,7 +127,7 @@
 
   <section class="sheet" id="play" data-dwell="0.7" data-fall="2.2">
     <div class="lab">
-      <form class="panel" id="panel">
+      <form class="panel-out" id="panel"><div class="panel">
         <h2><b>Direct your</b> <b>own swarm</b></h2>
         <label class="field"><span>Your words</span><input id="words" type="text" maxlength="42" value="Many hands, light work" autocomplete="off" spellcheck="false"></label>
         <label class="field"><span>Cursors <output id="cursors-out">8</output></span><span class="range"><i class="track"><i class="fill"><b></b></i></i><input id="cursors" type="range" min="1" max="24" value="8"></span></label>
@@ -143,11 +145,13 @@
           <button class="button quiet" type="button" id="sound" aria-pressed="false">Sound off</button>
         </div>
         <pre class="code"><code id="recipe"></code></pre>
-      </form>
+      </div></form>
       <div class="canvas" id="lab">
+        <div class="lab-nav"><i class="badge coral on-sun"></i><strong>Art Forms</strong><span>Plates</span><span>Prints</span><span>About</span><div class="lab-go">Buy the book</div></div>
         <div class="lab-title" id="lab-title">Many hands, light work</div>
         <div class="lab-photo"><img src="./img/hummingbirds.webp" alt="" width="680" height="954"></div>
-        <div class="lab-block"><p>This is an ordinary piece of HTML. The swarm reads it, plans who does what, and gets to work.</p></div>
+        <div class="lab-block"><p>Ordinary HTML. The swarm reads it, plans who does what, and gets to work.</p><div class="lab-go">Read more</div></div>
+        <div class="lab-stats"><div class="sun"><b>100</b><span>plates</span></div><div class="rose"><b>10</b><span>sets of ten</span></div><div class="leaf"><b>1899</b><span>first printed</span></div></div>
         <div class="lab-dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
       </div>
     </div>
@@ -185,7 +189,7 @@ const [ref] = useCurswarm({
     <section><div class="side-head"><h2><b>Your page,</b> <b>not a copy</b></h2><canvas class="puzzle" data-first="0" aria-hidden="true"></canvas></div>
       <div class="two">
         <p>Curswarm never redraws your page. It hides what has not been built yet and reveals it in step with the cursors, so fonts, gradients, line breaks and links are exactly yours. When it finishes, or you stop it half way, the markup is what it was before.</p>
-        <p>It can also make something new. Hand <code>make()</code> any HTML and the crew clears the spot and builds it, listeners and all. The drum machine at the top of this page was made that way.</p>
+        <p>It can also make something new. Hand <code>make()</code> any HTML and the crew clears the spot and builds it, listeners and all. The dashboard at the top of this page was made that way.</p>
         <p>Screen readers and search engines can read the text the whole time. Visitors who prefer reduced motion get the finished page straight away, unless you choose otherwise.</p>
       </div>
     </section>

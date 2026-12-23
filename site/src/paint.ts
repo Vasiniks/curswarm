@@ -90,9 +90,10 @@ export function paint(root: HTMLElement, ctx: CanvasRenderingContext2D, w: numbe
       // The one gradient that is painted: a box cut from corner to corner.
       const cut = /^linear-gradient\(to (?:right top|top right), (rgba?\([^)]+\)) 50%/.exec(cs.backgroundImage)
       if (cut) {
+        const [l, t] = [x + parseFloat(cs.borderLeftWidth), y + bw], [w, d] = [r.width - 2 * (l - x), r.height - bw - bb]
         ctx.fillStyle = cut[1]
         ctx.beginPath()
-        ctx.moveTo(x, y); ctx.lineTo(x + r.width, y + r.height); ctx.lineTo(x, y + r.height)
+        ctx.moveTo(l, t); ctx.lineTo(l + w, t + d); ctx.lineTo(l, t + d)
         ctx.fill()
       }
       const side = [bw, parseFloat(cs.borderRightWidth), bb, parseFloat(cs.borderLeftWidth)]

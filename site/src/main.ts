@@ -24,13 +24,13 @@ const crew = (target: string | HTMLElement, options: Options = {}) => curswarm(t
 
 const bar = crew('#bar', { cursors: 1, duration: 2.4, blueprint: false })
 const hero = crew('.set', { duration: 3.6, cursors: 3 }) // the headline comes first
-const side = crew('.say', { duration: 3, cursors: 1, seed: 3 })
-const tabs = crew('.wish', { duration: 1.6, cursors: 1, seed: 5 })
+const side = crew('.said', { duration: 3, cursors: 1, seed: 3 })
+const tabs = crew('.make', { duration: 1.6, cursors: 1, seed: 5 })
 const moves = crew('#moves-in', { duration: 3.4, cursors: 4, blueprint: DARK })
 const copy = crew('#scrub-copy', { duration: 2.6, cursors: 1 })
 const board = crew('#board', { cursors: 5 })
 const panel = crew('#panel', { duration: 3, cursors: 2, blueprint: DARK })
-const lab = crew('#lab', { cursors: 8, duration: 4 })
+const lab = crew('#lab', { cursors: 8, duration: 5, scale: 1.15 })
 const start = crew('#start', { duration: 3.6, cursors: 3 })
 
 const demos = $$('.moves .stage').map((el, i) =>
@@ -52,9 +52,9 @@ async function loopDemos(on: boolean): Promise<void> {
 }
 
 /* ------------------------------------------------------------------ letters, tiles and triangles */
-const PAINTS = ['#151a24', '#2447ff29', '#151a2426']
+const PAINTS = ['#151a24', '#151a2422', '#5aa2ff', '#ffc83d', '#ff7a5c', '#ffffff', '#a98bff', '#3cc48f']
 const mosaic = new Mosaic($('#set'), $('#grips'), [[named(8), COLORS[0]]])
-const tangram = new Tangram($<HTMLCanvasElement>('#picture'), PAINTS)
+const tangram = new Tangram($<HTMLCanvasElement>('#picture'), ['#151a24', '#151a2430', '#ffffff', '#5aa2ff', '#ff7a5c', '#ffffff', '#151a24'])
 const puzzles = $$('.puzzle').map((el) => new Tangram(el as HTMLCanvasElement, PAINTS, +el.dataset.first!))
 const rulers = new Rulers($<HTMLCanvasElement>('#rule-x'), $<HTMLCanvasElement>('#rule-y'))
 const near = new Set<Element>()
@@ -111,7 +111,7 @@ let making = 0, shift = 0, taken = false
 const point = (i: number) => { making = i; wishes.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i))) }
 const fresh = (i: number) => { thing?.quiet(); point(i); return (thing = THINGS[i]()).el }
 $('#bench').append(fresh(0))
-const bench = crew('#bench', { cursors: 2, duration: 4 })
+const bench = crew('#bench', { cursors: 5, duration: 6.5, scale: 1.25 })
 /** One thing after another, until somebody uses one. Then it is theirs. */
 async function keepMaking(on: boolean): Promise<void> {
   const run = ++shift
@@ -129,14 +129,14 @@ async function keepMaking(on: boolean): Promise<void> {
     await bench.play()
   }
   while (run === shift && !taken) {
-    await rest(9000)
+    await rest(8000)
     if (run !== shift || taken) return
     if (document.hidden || bench.target.matches(':hover')) continue
     await bench.make(fresh((making + 1) % THINGS.length))
   }
 }
 for (const type of ['pointerdown', 'focusin']) bench.target.addEventListener(type, () => { taken = true })
-wishes.forEach((b, i) => b.addEventListener('click', () => { taken = true; bench.set({ duration: 2.4, cursors: 3 }); void bench.make(fresh(i)) })) // you asked, so no dawdling
+wishes.forEach((b, i) => b.addEventListener('click', () => { taken = true; bench.set({ duration: 4 }); void bench.make(fresh(i)) })) // you asked, so no dawdling
 
 /* ------------------------------------------------------------------ the lab */
 const words = $<HTMLInputElement>('#words')
