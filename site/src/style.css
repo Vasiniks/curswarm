@@ -162,7 +162,7 @@ h1 { display: grid; height: 100%; overflow: clip }
 
 .sketch { background: var(--sun) }
 .paper-pad { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; background: #fff }
-.paper-pad p { font: 900 calc(var(--k) * 6)/1 Anybody; text-transform: uppercase; color: #0d0d1080 }
+.paper-pad p { font: 900 calc(var(--k) * 6)/1 Anybody; text-transform: uppercase; color: #0d0d10b3 }
 .paper-pad canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair }
 .inks { display: flex }
 .thing footer .ink { width: max(28px, calc(var(--k) * 7)); height: max(32px, calc(var(--k) * 8)); padding: 0 }
