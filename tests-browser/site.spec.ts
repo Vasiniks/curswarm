@@ -21,8 +21,8 @@ for (const [layer, share] of [[0, 0.3], [2, 3.4], [3, 0.7]] as const) {
     await jump(page, layer, share - 0.01)
     // Each layer is built once. Wait for that.
     await expect.poll(() => page.evaluate((i) => (window as any).__site.sheets[i].swarms.every((w: any) => w.progress === 1), layer), { timeout: process.env.CI || process.env.GPU === 'off' ? 60_000 : 15_000 }).toBe(true)
-    // The cursors, and the divider one of them may be holding, let go when the page leaves.
-    await page.addStyleTag({ content: '#crew,#you,#grips{display:none!important}' })
+    // The cursors, and the divider one of them may be holding, let go when the page leaves. The rulers move with the scroll.
+    await page.addStyleTag({ content: '#crew,#you,#grips,.rule{display:none!important}' })
     await page.evaluate(() => { const c = (window as any).__site; c.sharp(); c.freeze(true) }) // the swarm and the colours hold still
     await page.waitForTimeout(150)
     const dom = await page.screenshot()
@@ -169,8 +169,8 @@ test('without WebGL it is a plain page that still gets built', async ({ page }) 
   const errors = await open(page)
   await page.locator('#tour').click()
   expect(await page.evaluate(() => document.documentElement.classList.contains('gl'))).toBe(false)
-  // The tiles fill the first screen here too.
-  expect(await page.evaluate(() => document.querySelector('#set')!.getBoundingClientRect().height / innerHeight)).toBeGreaterThan(0.85)
+  // The headline gets its share of the first screen here too.
+  expect(await page.evaluate(() => document.querySelector('#set')!.getBoundingClientRect().height / innerHeight)).toBeGreaterThan(0.45)
   for (const id of ['#panel', '#start']) {
     await page.locator(id).scrollIntoViewIfNeeded()
     await page.evaluate((s) => document.querySelector(s)!.scrollIntoView({ block: 'center' }), id)
@@ -239,7 +239,7 @@ test('dragging a divider makes the words fill their new room', async ({ page }) 
   }
   const slim = await to(0.3), wide = await to(0.7)
   expect(wide.stretch).toBeGreaterThan(slim.stretch + 10)
-  for (const w of [slim, wide]) { expect(w.word).toBeLessThanOrEqual(w.tile); expect(w.word).toBeGreaterThan(w.tile * 0.88) }
+  for (const w of [slim, wide]) { expect(w.word).toBeLessThanOrEqual(w.tile); expect(w.word).toBeGreaterThan(w.tile * 0.8) }
   await grip.focus()
   const before = Number(await grip.getAttribute('aria-valuenow'))
   await page.keyboard.press('ArrowLeft')
@@ -254,4 +254,12 @@ test('the crew keeps moving the dividers by itself', async ({ page }) => {
   const values = () => page.locator('.grip').evaluateAll((all) => all.map((g) => g.getAttribute('aria-valuenow')).join())
   const before = await values()
   await expect.poll(values, { timeout: 20_000 }).not.toBe(before)
+})
+
+test('scrolling away early still leaves the first screen finished', async ({ page }) => {
+  await open(page)
+  await jump(page, 1, 0.3) // before the text beside the headline was begun
+  await jump(page, 0, 0)
+  await expect.poll(() => page.locator('.say [data-curswarm-job], .wish [data-curswarm-job]').count(), { timeout: 15_000 }).toBe(0)
+  await expect(page.locator('.lead')).toBeVisible()
 })

@@ -87,6 +87,14 @@ export function paint(root: HTMLElement, ctx: CanvasRenderingContext2D, w: numbe
         ctx.roundRect(x, y, r.width, r.height, radius)
         ctx.fill()
       }
+      // The one gradient that is painted: a box cut from corner to corner.
+      const cut = /^linear-gradient\(to (?:right top|top right), (rgba?\([^)]+\)) 50%/.exec(cs.backgroundImage)
+      if (cut) {
+        ctx.fillStyle = cut[1]
+        ctx.beginPath()
+        ctx.moveTo(x, y); ctx.lineTo(x + r.width, y + r.height); ctx.lineTo(x, y + r.height)
+        ctx.fill()
+      }
       const side = [bw, parseFloat(cs.borderRightWidth), bb, parseFloat(cs.borderLeftWidth)]
       if (side.some((v) => v !== bw)) {
         const tint = [cs.borderTopColor, cs.borderRightColor, cs.borderBottomColor, cs.borderLeftColor]

@@ -29,9 +29,19 @@ vec2 corner(vec2 cell, float half_, vec2 v){
   if (mod(cell.x + cell.y, 2.) > .5) v.x = 1. - v.x;
   return v;
 }
+/* Where a corner of the mesh is now, 0 to 1. Every corner wanders a little; the rim stays shut. */
+vec2 knot(vec2 g){
+  float a = h1(g.x * 7.1 + g.y * 31.7) * 6.283;
+  vec2 off = vec2(cos(a + u_t * .34), sin(a * 1.7 + u_t * .28)) * .2;
+  off *= step(.5, g) * step(g, u_grid - .5);
+  return (g + off) / u_grid;
+}
+vec2 heart(vec2 cell, float half_){
+  return (knot(cell + corner(cell, half_, vec2(0.))) + knot(cell + corner(cell, half_, vec2(1., 0.))) + knot(cell + corner(cell, half_, vec2(0., 1.)))) / 3.;
+}
 /* One piece of the floor: it falls, turns over in the dark, and is set down again as the next page. */
 mat3 slab(vec2 cell, float half_, out vec3 centre, out float back, out float gone){
-  vec2 mid = ((cell + corner(cell, half_, vec2(.3333))) / u_grid * 2. - 1.) * vec2(u_asp, 1.);
+  vec2 mid = (heart(cell, half_) * 2. - 1.) * vec2(u_asp, 1.);
   float r = distance(mid, u_at) / u_reach;
   vec3 h = h3(cell.x * 3.1 + cell.y * 57. + half_ * 13.7);
   float f = clamp((u_c - (.07 + .25 * pow(r, .85) + h.x * .04)) / .17, 0., 1.);
@@ -40,13 +50,13 @@ mat3 slab(vec2 cell, float half_, out vec3 centre, out float back, out float gon
   gone = step(1., f) * (1. - back);
   if (back < .5) {
     centre = vec3(mix(mid, u_at, f * f * .42), sag(mid) - f * f * 7.5);
-    return turn(normalize(h - .5 + .001), f * f * 3.2 * (1. + h.x * 2.));
+    return turn(normalize(h - .5 + .001), f * f * 1.7 * (1. + h.x * 1.6));
   }
   float e = 1. - pow(1. - g, 3.), q = 1. - e;
-  float a = q * 2.4;
+  float a = q * 1.3;
   vec2 d = (mid - u_at) * (1. - q * .5);
   centre = vec3(u_at + mat2(cos(a), sin(a), -sin(a), cos(a)) * d, -7.5 * q * q + sin(e * 3.1416) * .42 * (1. - e * .5));
-  return turn(normalize(vec3(1., (h.xy - .5) * .8)), q * 4.2);
+  return turn(normalize(vec3(1., (h.xy - .5) * .8)), q * 3.1416);
 }
 /* The next page, pulled across the screen like a sheet. */
 vec3 cloth(vec2 p){
@@ -102,15 +112,15 @@ void main(){
     vec2 cell = vec2(mod(id, u_grid.x), floor(id / u_grid.x));
     vec3 centre; float gone;
     mat3 spin = slab(cell, half_, centre, v_back, gone);
-    vec2 spot = corner(cell, half_, a_pos.xy), core = corner(cell, half_, vec2(.3333));
-    vec2 mid = ((cell + core) / u_grid * 2. - 1.) * vec2(u_asp, 1.);
+    vec2 spot = knot(cell + corner(cell, half_, a_pos.xy)), core = heart(cell, half_);
+    vec2 mid = (core * 2. - 1.) * vec2(u_asp, 1.);
     float r = distance(mid, u_at) / u_reach, when = .07 + .25 * pow(r, .85);
     float crack = v_back > .5 ? 1. - smoothstep(.9, 1., u_c) : smoothstep(when - .1, when, u_c) * smoothstep(0., .04, u_c);
-    vec2 off = (spot - core) / u_grid * vec2(2. * u_asp, 2.);
-    v_uv = (cell + spot) / u_grid;
+    vec2 off = (spot - core) * vec2(2. * u_asp, 2.);
+    v_uv = spot;
     vec3 loc = vec3(off * (1. - .045 * crack), 0.);
     if (v_back < .5) loc.z = sag(mid + off) - sag(mid);
-    loc.z += a_pos.z * .11 * smoothstep(0., .03, u_c) * (1. - smoothstep(.97, 1., u_c));
+    loc.z += a_pos.z * .035 * smoothstep(0., .03, u_c) * (1. - smoothstep(.97, 1., u_c));
     const float h = .01;
     vec2 at = mix(mid + off, mid, crack);
     vec3 slope = normalize(vec3(sag(at - vec2(h, 0.)) - sag(at + vec2(h, 0.)), sag(at - vec2(0., h)) - sag(at + vec2(0., h)), 2. * h));
@@ -130,34 +140,18 @@ precision highp int;
 in vec2 v_uv;
 in vec3 v_n;
 in float v_side, v_back, v_z;
-uniform sampler2D u_tex, u_tex2;
+uniform sampler2D u_tex, u_tex2, u_mesh;
 uniform float u_over, u_asp, u_t, u_c, u_doc, u_has, u_dim, u_zoom, u_glow;
 uniform int u_mode, u_id, u_id2;
 uniform vec4 u_clip;
-uniform vec2 u_ptr, u_px, u_grid;
+uniform vec2 u_px;
 out vec4 o;
-const vec3 DARK = vec3(.04, .04, .05);
-float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-/* How light one triangle is right now, 0 to 1: a sweep crosses the floor and turns them over one by one. */
-float facet(vec2 cell, float side, int id){
-  float k = hash(cell + side * 17.3 + float(id) * 5.1);
-  vec2 at = ((cell + .5) / u_grid * 2. - 1.) * vec2(u_asp, 1.);
-  float sweep = sin(dot(at, vec2(.77, .64)) * 1.5 - u_t * .55 + k * 1.5);
-  float near = exp(-dot(at - u_ptr, at - u_ptr) * 9.);
-  return clamp(k * .45 + .55 * smoothstep(.35, .6, sweep) + near * .7, 0., 1.);
-}
-/* The ground of every layer: flat triangles, cut exactly where the floor will break. */
+const vec3 DARK = vec3(.05, .06, .085);
+/* The ground of every layer is the same moving mesh, light or dark: red lines, green facets, blue signals. */
 vec3 ground(int id, vec2 p){
-  vec2 q = (p / vec2(u_asp, 1.) * .5 + .5) * u_grid;
-  vec2 cell = floor(q), f = fract(q);
-  if (mod(cell.x + cell.y, 2.) > .5) f.x = 1. - f.x;
-  float d = f.x + f.y - 1., w = 1.4 * u_grid.y / u_px.y;
-  float v = mix(facet(cell, 0., id), facet(cell, 1., id), smoothstep(-w, w, d));
-  if (id == 0) return mix(vec3(.055, .16, .86), vec3(.2, .35, 1.), v);
-  if (id == 1) return mix(vec3(1., .76, 0.), vec3(1., .87, .22), v);
-  if (id == 2) return mix(vec3(.045, .045, .058), vec3(.13, .13, .165), v);
-  if (id == 3) return mix(vec3(1., .27, .08), vec3(1., .42, .2), v);
-  return mix(vec3(.9, .91, .935), vec3(.985), v);
+  vec4 m = texture(u_mesh, p / vec2(u_asp, 1.) * .5 + .5);
+  if (id == 1 || id == 3) return mix(mix(vec3(.078, .094, .13), vec3(.112, .134, .182), m.g), vec3(.36, .43, .56), m.r * .62) + vec3(.2, .34, .8) * m.b;
+  return mix(mix(mix(vec3(.893, .909, .935), vec3(.945, .955, .972), m.g), vec3(.5, .56, .67), m.r * .55), vec3(.14, .28, 1.), m.b * .85);
 }
 vec3 sheet(int id, sampler2D tex, vec2 uv){
   vec3 g = ground(id, (uv * 2. - 1.) * vec2(u_asp, 1.));
@@ -170,7 +164,7 @@ void main(){
     vec2 w = fwidth(v_uv * 2.);
     vec2 l = 1. - smoothstep(w * .7, w * 1.7, abs(fract(v_uv * 2. - .5) - .5));
     float pulse = smoothstep(.75, 1., sin(d * 1.3 - u_t * 3.));
-    o = vec4(DARK + max(l.x, l.y) * mix(vec3(.2), vec3(.25, .4, 1.), pulse) * (.5 + u_glow * .5 + pulse) * exp(-d * .07), 1.);
+    o = vec4(DARK + max(l.x, l.y) * mix(vec3(.13, .15, .2), vec3(.2, .32, .8), pulse) * (.5 + u_glow * .5 + pulse) * exp(-d * .07), 1.);
     return;
   }
   vec2 s = gl_FragCoord.xy / u_px;
@@ -181,7 +175,7 @@ void main(){
   if (u_over > 0.) { o = texture(u_tex, uv); o *= u_over * smoothstep(.85, 1., o.a); return; }
   vec3 c;
   float busy = smoothstep(0., .03, u_c) * (1. - smoothstep(.96, 1., u_c));
-  if (v_side > .5 && v_side < 1.5) c = ground(v_back > .5 ? u_id2 : u_id, vec2(v_uv)) * .5;
+  if (v_side > .5 && v_side < 1.5) c = ground(v_back > .5 ? u_id2 : u_id, v_uv * 2. - 1.) * .6 + vec3(.0, .02, .07);
   else if (u_mode == 1 && (v_back > .5) != (v_side > 1.5)) c = sheet(u_id2, u_tex2, uv);
   else c = sheet(u_id, u_tex, uv);
   if (u_mode == 1) {
@@ -197,6 +191,60 @@ void main(){
   o = vec4(c * u_dim, 1.);
 }`
 
+/* The mesh itself: triangles that lean this way and that, their edges, their corners, and signals running along a few of them. */
+const MESH_VERT = `#version 300 es
+precision highp float;
+precision highp int;
+${COMMON}
+uniform vec2 u_px;
+flat out vec2 v_a, v_b, v_c;
+flat out vec3 v_edge, v_flip;
+flat out float v_light;
+float lift(vec2 g){ return .34 * sin(g.x * .8 + g.y * .5 - u_t * .45) + .3 * sin(h1(g.x * 3.7 + g.y * 19.1) * 6.283 + u_t * .36); }
+void main(){
+  float half_ = float(gl_InstanceID % 2), id = float(gl_InstanceID / 2);
+  vec2 cell = vec2(mod(id, u_grid.x), floor(id / u_grid.x));
+  vec2 a = cell + corner(cell, half_, vec2(0.)), b = cell + corner(cell, half_, vec2(1., 0.)), c = cell + corner(cell, half_, vec2(0., 1.));
+  vec2 A = knot(a), B = knot(b), C = knot(c);
+  v_a = A * u_px; v_b = B * u_px; v_c = C * u_px;
+  // Both neighbours of an edge must agree on its name and its direction.
+  vec3 k = vec3(dot(a, vec2(1., 64.)), dot(b, vec2(1., 64.)), dot(c, vec2(1., 64.)));
+  v_flip = step(k.yzx, k);
+  vec3 lo = min(k, k.yzx), hi = max(k, k.yzx);
+  v_edge = vec3(h1(lo.x * 1.7 + hi.x * .37), h1(lo.y * 1.7 + hi.y * .37), h1(lo.z * 1.7 + hi.z * .37));
+  vec3 p = vec3(A * u_grid, lift(a)), q = vec3(B * u_grid, lift(b)), r = vec3(C * u_grid, lift(c));
+  vec3 n = normalize(cross(q - p, r - p));
+  n *= sign(n.z);
+  v_light = clamp(.5 + dot(n.xy, vec2(-.6, .8)) * .85, 0., 1.);
+  vec2 at = gl_VertexID == 0 ? A : gl_VertexID == 1 ? B : C;
+  gl_Position = vec4(at * 2. - 1., 0., 1.);
+}`
+const MESH_FRAG = `#version 300 es
+precision highp float;
+flat in vec2 v_a, v_b, v_c;
+flat in vec3 v_edge, v_flip;
+flat in float v_light;
+uniform vec2 u_px;
+uniform vec3 u_ptr;
+uniform float u_t, u_asp, u_dpr;
+out vec4 o;
+/* Distance to an edge, and how far along it. */
+vec2 edge(vec2 p, vec2 a, vec2 b){ vec2 d = b - a; float s = clamp(dot(p - a, d) / dot(d, d), 0., 1.); return vec2(distance(p, a + d * s), s); }
+float signal(vec2 e, float name, float flip){
+  float s = mix(e.y, 1. - e.y, flip), head = fract(u_t * (.06 + name * .5) + name * 71.) * 3.2 - .2, d = head - s;
+  return step(name, .13) * step(0., d) * smoothstep(.45, 0., d) * (1. - smoothstep(.6 * u_dpr, 1.6 * u_dpr, e.x));
+}
+void main(){
+  vec2 p = gl_FragCoord.xy;
+  vec2 x = edge(p, v_a, v_b), y = edge(p, v_b, v_c), z = edge(p, v_c, v_a);
+  float near = min(x.x, min(y.x, z.x)), tip = min(distance(p, v_a), min(distance(p, v_b), distance(p, v_c)));
+  vec2 m = (p / u_px * 2. - 1.) * vec2(u_asp, 1.) - u_ptr.xy;
+  float you = u_ptr.z * exp(-dot(m, m) * 7.);
+  float line = (1. - smoothstep(.15 * u_dpr, 1.05 * u_dpr, near)) * (.5 + .5 * you);
+  line = max(line, 1. - smoothstep(1.3 * u_dpr, 2.3 * u_dpr, tip));
+  o = vec4(line, clamp(v_light + you * .25, 0., 1.), max(signal(x, v_edge.x, v_flip.x), max(signal(y, v_edge.y, v_flip.y), signal(z, v_edge.z, v_flip.z))), 1.);
+}`
+
 /* Every cursor is pushed towards its place by a spring, off course by the air, and away from you. */
 const SIM_VERT = `#version 300 es
 precision highp float;
@@ -208,7 +256,7 @@ ${COMMON}
 uniform int u_how; // 0 adrift behind the page, 1 with the slabs, 2 at the hem of the cloth
 uniform vec3 u_off;
 uniform vec2 u_move;
-uniform float u_scale, u_deep, u_dt, u_wild;
+uniform float u_scale, u_dt, u_wild;
 uniform vec3 u_ptr;
 uniform vec4 u_shock;
 out vec3 o_pos, o_vel, o_col;
@@ -219,13 +267,15 @@ void main(){
   vec3 to, col = PAL[int(mod(id, 6.))];
   float k = mix(16., 46., h.y);
   if (u_how == 0) {
-    // Seven loose flocks, each on a slow loop of its own.
-    float g = mod(id, 7.), s = h1(g * 3.3 + 1.);
-    float a = g * 2.4 + (mod(g, 2.) * 2. - 1.) * u_t * (.09 + .06 * s) + (h.x - .5) * 1.2;
-    vec2 loop = vec2(cos(a) * (.75 + .5 * s), sin(a * 2. + g) * .8 + sin(a) * .25);
-    vec2 loose = (h.yz - .5) * (.35 + .5 * h1(id * 1.9)) * (1. + .3 * sin(u_t * .7 + g));
-    to = u_off + vec3((loop * vec2(u_asp, 1.) * 1.7 + loose) * u_scale, -u_deep * (s * .8 + h.y * .2));
-    k *= .5;
+    // Each sits on a corner of the mesh, and now and then follows an edge to the next one.
+    vec2 cell = floor(h.xy * u_grid);
+    float n = u_t * (.09 + .08 * h.z) + h.z * 40., way = h.x > .5 ? 1. : -1.;
+    float i = floor(n);
+    vec2 a = vec2(step(.5, mod(i * way, 4.)) * step(mod(i * way, 4.), 2.5), step(1.5, mod(i * way, 4.)));
+    vec2 b = vec2(step(.5, mod((i + 1.) * way, 4.)) * step(mod((i + 1.) * way, 4.), 2.5), step(1.5, mod((i + 1.) * way, 4.)));
+    vec2 spot = mix(knot(cell + a), knot(cell + b), smoothstep(.72, 1., fract(n)));
+    to = u_off + vec3((spot * 2. - 1.) * vec2(u_asp, 1.) * u_scale, 0.);
+    k *= .6;
   }
   else if (u_how == 1) {
     if (u_c < .46 || h.x > .72) {
@@ -238,8 +288,9 @@ void main(){
       vec3 centre; float back, gone;
       mat3 r = slab(cell, half_, centre, back, gone);
       float s = h.x / .72 * 3., e = fract(s);
-      vec2 v = s < 1. ? vec2(e, 0.) : s < 2. ? vec2(1. - e, e) : vec2(0., 1. - e);
-      to = centre + r * vec3((corner(cell, half_, v) - corner(cell, half_, vec2(.3333))) / u_grid * vec2(u_asp, 1.) * 2., .07);
+      vec2 a = s < 1. ? vec2(0.) : s < 2. ? vec2(1., 0.) : vec2(0., 1.), b = s < 1. ? vec2(1., 0.) : s < 2. ? vec2(0., 1.) : vec2(0.);
+      vec2 v = mix(knot(cell + corner(cell, half_, a)), knot(cell + corner(cell, half_, b)), e);
+      to = centre + r * vec3((v - heart(cell, half_)) * vec2(u_asp, 1.) * 2., .05);
       if (back < .5) to = vec3((h.xy - .5) * 5., -7. + h.z * 2.);
       k = 150.;
     }
@@ -314,11 +365,10 @@ out vec4 o;
 void main(){ o = v_col; }`
 
 export interface Flock {
-  how: 'drift' | 'slabs' | 'hem'
-  /** Where a drifting swarm is, how wide it spreads and how far back it reaches. */
+  how: 'mesh' | 'slabs' | 'hem'
+  /** Where the mesh they sit on is, and how large. */
   at?: [number, number, number]
   scale?: number
-  deep?: number
   size: number
   /** Share of the swarm that is out, 0 to 1. */
   show: number
@@ -389,6 +439,11 @@ export class World {
   private page: Prog
   private sim: Prog
   private draw: Prog
+  private web: Prog
+  private none: WebGLVertexArrayObject
+  private woven: WebGLTexture
+  private loom: WebGLFramebuffer
+  private wovenSize = ''
   private quad: WebGLVertexArrayObject
   private whole: WebGLVertexArrayObject
   private net: WebGLVertexArrayObject
@@ -416,6 +471,10 @@ export class World {
     this.page = this.program(PAGE_VERT, PAGE_FRAG)
     this.sim = this.program(SIM_VERT, '#version 300 es\nprecision mediump float;out vec4 o;void main(){o=vec4(0.);}', ['o_pos', 'o_vel', 'o_col'])
     this.draw = this.program(FLOCK_VERT, FLOCK_FRAG)
+    this.web = this.program(MESH_VERT, MESH_FRAG)
+    this.none = gl.createVertexArray()!
+    this.woven = gl.createTexture()!
+    this.loom = gl.createFramebuffer()!
 
     const surface = (v: number[]) => {
       const vao = gl.createVertexArray()!
@@ -525,7 +584,7 @@ export class World {
     const { gl, canvas } = this
     const asp = canvas.width / canvas.height
     const W = canvas.width / this.dpr, H = canvas.height / this.dpr
-    const grid: [number, number] = [Math.max(4, Math.round(W / 150)), Math.max(4, Math.round(H / 150))]
+    const grid: [number, number] = [Math.max(4, Math.round(W / 118)), Math.max(4, Math.round(H / 118))]
     const at: [number, number] = [(f.weak[0] * 2 - 1) * asp, 1 - f.weak[1] * 2]
     const common = (p: Prog) => {
       gl.useProgram(p.p)
@@ -551,9 +610,10 @@ export class World {
       carry = this.aloft ? p : [-p[0], -p[1]]
     }
     this.move(f, common, carry)
+    this.weave(f, common, grid[0] * grid[1] * 2)
 
     gl.viewport(0, 0, canvas.width, canvas.height)
-    gl.clearColor(0.04, 0.04, 0.05, 1)
+    gl.clearColor(0.05, 0.06, 0.085, 1)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     const { u } = this.page
     common(this.page)
@@ -561,7 +621,7 @@ export class World {
     gl.uniform1i(u.u_tex, 0)
     gl.uniform1i(u.u_tex2, 1)
     gl.uniform1f(u.u_doc, f.doc)
-    gl.uniform2f(u.u_ptr, f.pointer[2] ? f.pointer[0] : 99, f.pointer[1])
+    gl.uniform1i(u.u_mesh, 2)
     gl.uniform2f(u.u_px, canvas.width, canvas.height)
     const sheet = (mode: number, layer: number, o: { bare?: boolean; to?: number; place?: number[]; clip?: number[]; zoom?: number; dim?: number } = {}) => {
       gl.uniform1i(u.u_mode, mode)
@@ -639,15 +699,45 @@ export class World {
     gl.bindVertexArray(null)
   }
 
+  /** Draw the mesh once a frame into a picture of its own. Every ground on the screen is coloured from it. */
+  private weave(f: Frame, common: (p: Prog) => void, count: number): void {
+    const { gl, canvas: { width, height } } = this
+    const { u } = this.web
+    gl.activeTexture(gl.TEXTURE2)
+    gl.bindTexture(gl.TEXTURE_2D, this.woven)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.loom)
+    if (this.wovenSize !== `${width} ${height}`) {
+      this.wovenSize = `${width} ${height}`
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.woven, 0)
+    }
+    common(this.web)
+    gl.uniform2f(u.u_px, width, height)
+    gl.uniform1f(u.u_dpr, this.dpr)
+    gl.uniform3f(u.u_ptr, ...f.pointer)
+    gl.viewport(0, 0, width, height)
+    gl.disable(gl.DEPTH_TEST)
+    gl.bindVertexArray(this.none)
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, 3, count)
+    gl.enable(gl.DEPTH_TEST)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    // Seen from afar, thin lines need the smaller copies.
+    const far = f.kind === 'fly'
+    if (far) gl.generateMipmap(gl.TEXTURE_2D)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, far ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR)
+    gl.activeTexture(gl.TEXTURE0)
+  }
+
   private move(f: Frame, common: (p: Prog) => void, carry: [number, number]): void {
     const { gl } = this
     const { u } = this.sim
     const k = f.flock
     common(this.sim)
-    gl.uniform1i(u.u_how, ['drift', 'slabs', 'hem'].indexOf(k.how))
+    gl.uniform1i(u.u_how, ['mesh', 'slabs', 'hem'].indexOf(k.how))
     gl.uniform3f(u.u_off, ...(k.at ?? [0, 0, 0]))
     gl.uniform1f(u.u_scale, k.scale ?? 1)
-    gl.uniform1f(u.u_deep, k.deep ?? 0)
     gl.uniform1f(u.u_dt, Math.min(f.dt, 0.05))
     gl.uniform1f(u.u_wild, f.wild)
     gl.uniform2f(u.u_move, ...carry)

@@ -54,7 +54,7 @@ function hit(row: number, at: number): void {
 }
 
 function drums(): Thing {
-  const beat = ['x...x..x', '..x...x.', 'xxxxxxxx', '......x.']
+  const beat = ['x...x..x', '..x...x.', 'x.x.x.x.', '......x.']
   let timer = 0, step = 0, next = 0, bpm = 108
   const flip = (e: MouseEvent) => { const b = e.currentTarget as HTMLElement; b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')) }
   const rows = ['Kick', 'Snare', 'Hat', 'Bell'].map((name, r) => h('div', { className: 'track-row' }, h('span', {}, name),
@@ -126,7 +126,7 @@ function calendar(): Thing {
 }
 
 /* ------------------------------------------------------------------ a sketchpad */
-const INKS: [string, string][] = [['Ink', '#0d0d10'], ['Blue', '#1a3cff'], ['Red', '#ff4d1c'], ['Green', '#00a35c'], ['Pink', '#ff3d9a']]
+const INKS: [string, string][] = [['Ink', '#151a24'], ['Blue', '#2447ff'], ['Red', '#ff4d1c'], ['Green', '#00a35c'], ['Pink', '#ff3d9a']]
 const strokes: { ink: string; at: [number, number][] }[] = []
 function sketchpad(): Thing {
   let ink = INKS[1][1]
@@ -179,10 +179,10 @@ function sketchpad(): Thing {
 
 /* ------------------------------------------------------------------ a poster */
 const PLATES = [
-  ['hummingbirds', 'Small wings', 'Hummingbirds with green, red and orange feathers among leaves', '#ffcf00'],
-  ['jellyfish', 'Soft bodies', 'Blue and orange jellyfish with long red tentacles', '#eceef2'],
-  ['moths', 'Night shift', 'Moths with spread wings on a dark ground', '#ff4d1c'],
-  ['bats', 'All ears', 'Faces of bats with large, folded ears', '#ffcf00'],
+  ['hummingbirds', 'Small wings', 'Hummingbirds with green, red and orange feathers among leaves', '#e4e8ef'],
+  ['jellyfish', 'Soft bodies', 'Blue and orange jellyfish with long red tentacles', '#d7deea'],
+  ['moths', 'Night shift', 'Moths with spread wings on a dark ground', '#e4e8ef'],
+  ['bats', 'All ears', 'Faces of bats with large, folded ears', '#d7deea'],
 ]
 function poster(): Thing {
   let at = 0

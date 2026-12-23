@@ -4,7 +4,8 @@ import { paint, prepare, widths } from './paint'
 import { Mosaic } from './mosaic'
 import { Tangram } from './tangram'
 import { THINGS, type Thing } from './things'
-import { block, fill, learn } from './type'
+import { Rulers } from './rulers'
+import { fill, learn } from './type'
 import { flight, hem, World, type Flock, type Frame } from './world'
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!
@@ -18,44 +19,44 @@ const rest = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 /* ------------------------------------------------------------------ everything is built */
 // This site is a demonstration of motion, so it always plays. The tour has a pause button.
-const crew = (target: string | HTMLElement, options: Options = {}) => curswarm(target, { reducedMotion: 'ignore', blueprint: '#ffffff90', ...options })
+const LIGHT = '#151a2433', DARK = '#ffffff3d' // the plan, on a light and on a dark ground
+const crew = (target: string | HTMLElement, options: Options = {}) => curswarm(target, { reducedMotion: 'ignore', blueprint: LIGHT, flock: 0, ...options })
 
-const bar = crew('#bar', { cursors: 2, duration: 2.4, flock: 0, blueprint: false })
-const hero = crew('.set', { duration: 3.2, cursors: 4 }) // the headline comes first
-const side = crew('.side', { duration: 4, cursors: 3, seed: 3 })
-const moves = crew('#moves-in', { duration: 3, cursors: 5, blueprint: '#0d0d1080' })
-const copy = crew('#scrub-copy', { duration: 2.6, cursors: 2, blueprint: '#ffffff80' })
-const board = crew('#board', { cursors: 6 })
-const panel = crew('#panel', { duration: 3, cursors: 3, blueprint: '#0d0d1080' })
-const lab = crew('#lab', { cursors: 8, duration: 4, blueprint: '#ffffff80' })
-const start = crew('#start', { blueprint: '#0d0d1066', duration: 3.6, cursors: 5 })
+const bar = crew('#bar', { cursors: 1, duration: 2.4, blueprint: false })
+const hero = crew('.set', { duration: 3.6, cursors: 3 }) // the headline comes first
+const side = crew('.say', { duration: 3, cursors: 1, seed: 3 })
+const tabs = crew('.wish', { duration: 1.6, cursors: 1, seed: 5 })
+const moves = crew('#moves-in', { duration: 3.4, cursors: 4, blueprint: DARK })
+const copy = crew('#scrub-copy', { duration: 2.6, cursors: 1 })
+const board = crew('#board', { cursors: 5 })
+const panel = crew('#panel', { duration: 3, cursors: 2, blueprint: DARK })
+const lab = crew('#lab', { cursors: 8, duration: 4 })
+const start = crew('#start', { duration: 3.6, cursors: 3 })
 
 const demos = $$('.moves .stage').map((el, i) =>
-  crew(el, { flock: 0, cursors: [2, 1, 2, 3][i], duration: [3.4, 3.4, 2.6, 3.2][i], seed: i + 3, names: NAMES.slice(i * 3), colors: [COLORS[i], COLORS[i + 4], '#0d6bff', '#9333ff'], blueprint: i === 1 ? '#ffffff80' : '#0d0d1066' }))
+  crew(el, { cursors: [2, 1, 2, 3][i], duration: [3.4, 3.4, 2.6, 3.2][i], seed: i + 3, names: NAMES.slice(i * 3), colors: [COLORS[i], COLORS[i + 4], '#0d6bff', '#9333ff'], blueprint: DARK }))
 let looping = 0
+/** All four stand finished. One at a time is taken apart and built again. */
 async function loopDemos(on: boolean): Promise<void> {
   const run = ++looping
+  const live = () => run === looping
   if (!on) return
   if (moves.progress < 1) await moves.play()
-  demos.forEach(async (d, i) => {
-    const live = () => run === looping
-    if (!live()) return
-    if (d.progress > 0) { await rest(1400 + i * 300); if (live()) await d.reverse() }
-    else await rest(i * 260)
-    while (live()) {
-      await d.play()
-      if (live()) await rest(2200)
-      if (live()) await d.reverse()
-      if (live()) await rest(350)
-    }
-  })
+  await Promise.all(demos.map(async (d, i) => { await rest(i * 450); if (live() && d.progress < 1) await d.play() }))
+  for (let i = 0; live(); i = (i + 1) % demos.length) {
+    await rest(1300)
+    if (live()) await demos[i].reverse()
+    if (live()) await rest(300)
+    if (live()) await demos[i].play()
+  }
 }
 
 /* ------------------------------------------------------------------ letters, tiles and triangles */
-const mosaic = new Mosaic($('#set'), $('#grips'), [[named(8), COLORS[0]], [named(10), COLORS[2]]])
-const tangram = new Tangram($<HTMLCanvasElement>('#picture'), ['#0d0d10', '#ffcf00', '#fff', '#0d0d10', '#fff'])
-const PAINTS = ['#1a3cff', '#0d0d10', '#ff4d1c', '#ffcf00']
+const PAINTS = ['#151a24', '#2447ff29', '#151a2426']
+const mosaic = new Mosaic($('#set'), $('#grips'), [[named(8), COLORS[0]]])
+const tangram = new Tangram($<HTMLCanvasElement>('#picture'), PAINTS)
 const puzzles = $$('.puzzle').map((el) => new Tangram(el as HTMLCanvasElement, PAINTS, +el.dataset.first!))
+const rulers = new Rulers($<HTMLCanvasElement>('#rule-x'), $<HTMLCanvasElement>('#rule-y'))
 const near = new Set<Element>()
 const watch = new IntersectionObserver((list) => list.forEach((e) => near[e.isIntersecting ? 'add' : 'delete'](e.target)), { rootMargin: '15%' })
 for (const p of puzzles) watch.observe(p.canvas)
@@ -67,12 +68,12 @@ const natural = letters.map((el) => (/[wm]/.test(el.textContent!) ? 1.5 : 1))
 /** The last word: every letter takes the room it can get, and more when you are near. */
 function squeeze(t: number, dt: number): void {
   const w = giant.clientWidth, h = giant.clientHeight
-  const want = letters.map((_, i) => natural[i] + (pointer.on > 0.1 ? 2.2 * Math.exp(-(((pointer.x * 8 - i - 0.5) / 1.1) ** 2)) * pointer.on : 0) + 0.75 * Math.sin(t * 1.3 - i * 0.8) ** 8)
-  want.forEach((v, i) => { wide[i] += (v - wide[i]) * (1 - Math.exp(-dt * 9)) })
+  const want = letters.map((_, i) => natural[i] + (pointer.on > 0.1 ? 0.9 * Math.exp(-(((pointer.x * 8 - i - 0.5) / 1.1) ** 2)) * pointer.on : 0) + 0.22 * Math.sin(t * 0.6 - i * 0.7))
+  want.forEach((v, i) => { wide[i] += (v - wide[i]) * (1 - Math.exp(-dt * 5)) })
   const all = wide.reduce((a, b) => a + b)
-  letters.forEach((el, i) => { el.style.flexGrow = wide[i].toFixed(3); fill(el.firstElementChild as HTMLElement, wide[i] / all * w, h, Math.max(4, w * 0.006)) })
+  letters.forEach((el, i) => { el.style.flexGrow = wide[i].toFixed(3); fill(el.firstElementChild as HTMLElement, wide[i] / all * w, h, Math.max(8, w * 0.016)) })
 }
-const settle = () => { learn(); $$('[data-fit]').forEach(block); mosaic.measure(); squeeze(0, 0) }
+const settle = () => { learn(); mosaic.measure(); squeeze(0, 0) }
 /** Everything on the docs page that moves by itself. */
 const play = (t: number, dt: number) => {
   for (const p of puzzles) if (near.has(p.canvas)) p.draw(t)
@@ -105,25 +106,37 @@ board.on('progress', ({ progress }) => {
 /* ------------------------------------------------------------------ the bench: things that work */
 const wishes = $$('.wish button')
 let thing: Thing
+let opening = 2600
 let making = 0, shift = 0, taken = false
 const point = (i: number) => { making = i; wishes.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i))) }
 const fresh = (i: number) => { thing?.quiet(); point(i); return (thing = THINGS[i]()).el }
 $('#bench').append(fresh(0))
-const bench = crew('#bench', { cursors: 4, duration: 3.6 })
+const bench = crew('#bench', { cursors: 2, duration: 4 })
 /** One thing after another, until somebody uses one. Then it is theirs. */
 async function keepMaking(on: boolean): Promise<void> {
   const run = ++shift
   if (!on) return thing.quiet()
-  if (bench.progress < 1) await bench.play()
+  if (bench.progress < 1) {
+    // One after another, so there is one place to look: the headline, the text, then this.
+    await rest(opening * 0.6)
+    if (run !== shift) return
+    if (side.progress < 1) void side.play()
+    await rest(opening * 0.4)
+    if (run !== shift) return
+    opening = 0
+    if (tabs.progress < 1) void tabs.play()
+    if (taken) return
+    await bench.play()
+  }
   while (run === shift && !taken) {
-    await rest(3600)
+    await rest(9000)
     if (run !== shift || taken) return
     if (document.hidden || bench.target.matches(':hover')) continue
     await bench.make(fresh((making + 1) % THINGS.length))
   }
 }
 for (const type of ['pointerdown', 'focusin']) bench.target.addEventListener(type, () => { taken = true })
-wishes.forEach((b, i) => b.addEventListener('click', () => { taken = true; void bench.make(fresh(i)) }))
+wishes.forEach((b, i) => b.addEventListener('click', () => { taken = true; bench.set({ duration: 2.4, cursors: 3 }); void bench.make(fresh(i)) })) // you asked, so no dawdling
 
 /* ------------------------------------------------------------------ the lab */
 const words = $<HTMLInputElement>('#words')
@@ -163,7 +176,7 @@ $('#sound').addEventListener('click', (e) => {
 })
 describe()
 
-$('#again').addEventListener('click', () => { gust = 1; mosaic.rest(); void hero.restart(); void side.restart(); void bench.restart() })
+$('#again').addEventListener('click', () => { gust = 0.4; mosaic.rest(); void hero.restart(); void side.restart(); void tabs.restart(); void bench.restart() })
 $$('[data-copy]').forEach((b) => {
   const verb = b.querySelector('.verb')!
   b.addEventListener('click', async () => {
@@ -176,7 +189,7 @@ $$('[data-copy]').forEach((b) => {
 /* ------------------------------------------------------------------ you */
 const pointer = { x: 0.5, y: 0.5, on: 0, seen: false }
 const shock = { x: 0, y: 0, r: 0, power: 0 }
-let gust = 1 // how wild the air is: 1 when the swarm changes its mind, then calm again
+let gust = 0.3 // how wild the air is: 1 when the swarm changes its mind, then calm again
 if (fine) {
   const you = $('#you')
   const tag = you.firstElementChild as HTMLElement
@@ -190,7 +203,7 @@ if (fine) {
   }, { passive: true })
   root.addEventListener('pointerleave', () => { pointer.seen = false; you.classList.remove('on') })
 }
-addEventListener('pointerdown', (e) => Object.assign(shock, { x: e.clientX / innerWidth, y: e.clientY / innerHeight, r: 0, power: 1 }), { passive: true })
+addEventListener('pointerdown', (e) => Object.assign(shock, { x: e.clientX / innerWidth, y: e.clientY / innerHeight, r: 0, power: 0.4 }), { passive: true })
 
 /* ------------------------------------------------------------------ scrolling, by hand or by itself */
 const lenis = new Lenis({ lerp: 0.085, respectReducedMotion: false })
@@ -260,7 +273,7 @@ function startWorld(): boolean {
   try { world = new World($<HTMLCanvasElement>('#world'), software ? 400 : small ? 700 : 1500) } catch (e) { console.info('Plain page:', e); root.classList.remove('gl'); return false }
 
   const docs = $('#docs')
-  const own: Swarm[][] = [[hero, side, bench], [moves, ...demos], [copy, board], [panel, lab], [start]]
+  const own: Swarm[][] = [[hero, side, tabs, bench], [moves, ...demos], [copy, board], [panel, lab], [start]]
   const sheets: Sheet[] = els.map((el, i) => ({ el, start: 0, dwell: +(el.dataset.dwell ?? 0), fall: +(el.dataset.fall ?? 0), swarms: own[i], seen: i === 0 }))
   const last = sheets.length - 1
 
@@ -313,9 +326,9 @@ function startWorld(): boolean {
   }
 
   /* The cursors with names, for the moments that need a hand you can see. */
-  const fallers = NAMES.slice(0, 9).map((_, i) => ({ el: named(i), a: (i / 9) * Math.PI * 2 + 0.4, r: 0.3 + (i % 3) * 0.13, late: (i * 0.37) % 1 }))
+  const fallers = NAMES.slice(0, 5).map((_, i) => ({ el: named(i), a: (i / 5) * Math.PI * 2 + 0.4, r: 0.3 + (i % 3) * 0.13, late: (i * 0.37) % 1 }))
   const giant = named(5, true)
-  const hands = [named(1, true), named(6), named(3)]
+  const hands = [named(1), named(6), named(3)]
   const marquee = $('#marquee')
   const size = marquee.lastElementChild!
   const labels = ['Canvas', 'Moves', 'Scroll', 'Play', 'Docs'].map((t) => { const el = document.createElement('div'); el.className = 'label'; el.textContent = t; $('#crew').append(el); return el })
@@ -329,9 +342,9 @@ function startWorld(): boolean {
       const on = c > from && go < 1
       show(f.el, on)
       if (!on) continue
-      const arrive = clamp((c - from) / 0.05), e = go * go, a = f.a + e * 5.4
+      const arrive = clamp((c - from) / 0.05), e = go * go, a = f.a + e * 2.6
       const r = f.r * (1 - e) * (1 + (1 - arrive) * 2.2)
-      f.el.style.transform = `translate(${((at[0] + Math.cos(a) * r * 0.9) * W).toFixed(1)}px,${((at[1] + Math.sin(a) * r) * H).toFixed(1)}px) rotate(${(e * 420 * (f.late > 0.5 ? 1 : -1)).toFixed(1)}deg) scale(${(1.25 * (1 - e * 0.95)).toFixed(3)})`
+      f.el.style.transform = `translate(${((at[0] + Math.cos(a) * r * 0.9) * W).toFixed(1)}px,${((at[1] + Math.sin(a) * r) * H).toFixed(1)}px) rotate(${(e * 160 * (f.late > 0.5 ? 1 : -1)).toFixed(1)}deg) scale(${((1 - e * 0.95)).toFixed(3)})`
     }
   }
   /** A giant cursor swings the marquee open. */
@@ -393,7 +406,7 @@ function startWorld(): boolean {
     // Finish whatever is being built, so the picture is the page you were looking at.
     void loopDemos(false)
     void keepMaking(false)
-    if (!i) { mosaic.rest(); stale.add(1) } // the tiles never stand still, so their picture is taken now
+    if (!i) { mosaic.rest(); stale.add(1) } // the tiles change all the time, so their picture is taken now
     at = -1
     going = i
     clear()
@@ -406,15 +419,15 @@ function startWorld(): boolean {
     docs.classList.add('off')
   }
 
-  const DEEP: Flock['tone'] = [0.02, 0.06, 0.5, 0.42], INK: Flock['tone'] = [0.05, 0.05, 0.06, 0.08], GLOW: Flock['tone'] = [1, 1, 1, 0.1]
+  const INK: Flock['tone'] = [0.08, 0.1, 0.2, 0.3], GLOW: Flock['tone'] = [0.72, 0.8, 1, 0.34]
   /** Carrying the page about is work. The rest of the time they are far behind it. */
   const choose = (kind: Frame['kind'], i: number, c: number): Flock => {
-    const tone = i === 2 || kind === 'fly' || (kind === 'drag' && c > 0.5) ? GLOW : i ? INK : DEEP
+    const tone = kind === 'fly' || (i === 1 || i === 3) !== (kind === 'drag' && c > 0.5) ? GLOW : INK
     // Nothing to carry until the slabs come back up, and nothing left to carry once most of them lie.
-    if (kind === 'cave') return { how: 'slabs', size: 0.055, show: small ? 0.6 : 0.4, idle: c < 0.5 || c > 0.84 ? 1 : 0, tone: c < 0.1 ? DEEP : [...GLOW.slice(0, 3), 0.3] as Flock['tone'] }
-    if (kind === 'cloth') return { how: 'hem', size: 0.052, show: small ? 0.7 : 0.45, idle: 0, tone }
-    if (kind === 'fly') return { how: 'drift', at: [2.05 * (W / H) * 1.16, -1.3, -0.25], scale: 2.8, deep: 0.8, size: 0.13, show: 0.4, idle: 1, tone }
-    return { how: 'drift', at: [0, 0, -1.2], deep: 3.4, size: small ? 0.085 : 0.08, show: kind === 'drag' ? 0.12 : small ? 0.24 : 0.32, idle: 1, tone }
+    if (kind === 'cave') return { how: 'slabs', size: 0.042, show: small ? 0.4 : 0.2, idle: c < 0.5 || c > 0.84 ? 1 : 0, tone: c < 0.1 ? INK : GLOW }
+    if (kind === 'cloth') return { how: 'hem', size: 0.042, show: small ? 0.4 : 0.22, idle: 0, tone }
+    if (kind === 'fly') return { how: 'mesh', at: [2.05 * (W / H) * 1.16, -1.3, -0.25], scale: 3.4, size: 0.1, show: 0.2, idle: 1, tone }
+    return { how: 'mesh', at: [0, 0, -0.02], size: small ? 0.036 : 0.034, show: small ? 0.05 : 0.045, idle: 1, tone }
   }
 
   const frame = (now: number) => {
@@ -458,11 +471,13 @@ function startWorld(): boolean {
     if (kind === 'rest' && dt) {
       if (layer === 0) {
         tangram.draw(t, ...mosaic.picture)
-        if (hero.progress === 1 && !hero.playing) mosaic.work(dt, t, small ? 44 : 48)
+        if (hero.progress === 1 && !hero.playing) mosaic.work(dt, t, bench.playing || side.playing)
       } else if (layer === last) play(t, dt)
     }
+    const hand = kind === 'rest' && !layer ? mosaic.hand : undefined
+    rulers.draw(cur, pointer.seen ? [pointer.x * innerWidth, pointer.y * innerHeight] : hand, pointer.seen ? '#151a24' : COLORS[0])
     const flock = choose(kind, layer, c)
-    if (kind + layer !== scene) { scene = kind + layer; if (kind === 'cloth' || kind === 'fly') gust = 0.5 }
+    if (kind + layer !== scene) { scene = kind + layer; if (kind === 'cloth' || kind === 'fly') gust = 0.12 }
     gust *= Math.exp(-dt * 2.2)
     pointer.on += ((pointer.seen ? 1 : 0) - pointer.on) * (1 - Math.exp(-dt * 6))
     shock.r += dt * 2.4
@@ -542,13 +557,13 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
 await Promise.race([document.fonts.ready, rest(1500)])
 settle()
 void document.fonts.ready.then(settle)
-const foot = crew('footer', { autoplay: 'visible', duration: 2.6, cursors: 4 })
+const foot = crew('footer', { autoplay: 'visible', duration: 2.8, cursors: 2 })
 const flying = startWorld()
 if (!flying) {
   // The plain site: the same pages, one after another. Each is still built as it comes into view.
   settle()
   addEventListener('resize', settle)
-  const raf = (now: number) => { lenis.raf(now); if (touring.on) stroll(1 / 60); tangram.draw(now / 1000, ...mosaic.picture); play(now / 1000, 1 / 60); requestAnimationFrame(raf) }
+  const raf = (now: number) => { lenis.raf(now); if (touring.on) stroll(1 / 60); rulers.draw(scrollY, pointer.seen ? [pointer.x * innerWidth, pointer.y * innerHeight] : undefined, '#151a24'); tangram.draw(now / 1000, ...mosaic.picture); play(now / 1000, 1 / 60); requestAnimationFrame(raf) }
   requestAnimationFrame(raf)
   const onSight = (el: HTMLElement, fn: () => void) => new IntersectionObserver((e, o) => { if (e.some((x) => x.intersectionRatio >= 0.2)) { o.disconnect(); fn() } }, { threshold: 0.2 }).observe(el)
   for (const w of [moves, copy, panel, lab, start, ...demos]) w.seek(0)
@@ -558,12 +573,11 @@ if (!flying) {
   board.scrub()
   links.forEach((a, i) => new IntersectionObserver((e) => { if (e[0].isIntersecting) mark(i) }, { rootMargin: '-45% 0px -45% 0px' }).observe($(a.getAttribute('href')!)))
 }
-for (const el of $$('.doc > section')) crew(el, { autoplay: 'visible', blueprint: '#0d0d1066', duration: 3, cursors: 4 })
+for (const el of $$('.doc > section')) crew(el, { autoplay: 'visible', duration: 3, cursors: 2 })
 root.classList.remove('waiting')
 if (scrollY < 10) {
   void bar.seek(0).play()
   void hero.seek(0).play()
-  void side.seek(0).play()
-  void bench.seek(0).play()
-  if (!location.hash) { touring.wait = 13; tour(true) }
+  for (const w of [side, tabs, bench]) w.seek(0)
+  if (!location.hash) { touring.wait = 15; tour(true) }
 }

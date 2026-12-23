@@ -8,13 +8,13 @@ npm install curswarm
 
 **[See it live: vasiniks.github.io/curswarm](https://vasiniks.github.io/curswarm/)**
 
-[![The demo site: cursors drag the headline into shape and build a drum machine beside it, the floor breaks into triangles, and the camera flies over every page](docs/preview.webp)](https://vasiniks.github.io/curswarm/)
+[![The demo site: cursors build a headline and a working drum machine on a slowly moving mesh of triangles, the floor breaks along the lines of the mesh, and the camera flies over every page](docs/preview.webp)](https://vasiniks.github.io/curswarm/)
 
 ## Demo site
 
-[The demo site](https://vasiniks.github.io/curswarm/) is built in front of you by a small crew of named cursors. The rest of the swarm stays faint in the background until there is something to carry. It scrolls by itself until you take over. Five layers, and four ways to get from one to the next:
+[The demo site](https://vasiniks.github.io/curswarm/) is built in front of you by a small crew of named cursors. The page stands on a slowly moving mesh of triangles, where the rest of the swarm sits and waits until there is something to carry. It scrolls by itself until you take over. Five layers, and four ways to get from one to the next:
 
-- **Canvas:** named cursors keep dragging the dividers between the words, and the letters stretch to fill the room. Drag them yourself, too. Beside them the crew makes a drum machine, a calendar, a sketchpad and a poster, one after another. They all work: play the beat, mark a day, draw, change the poster and save it. Then the floor breaks into triangles, and the swarm sets the same pieces down again as the next page.
+- **Canvas:** every few seconds a cursor moves one of the dividers between the words, and the letters stretch to fill the room. Drag them yourself, too. Beside them the crew makes a drum machine, a calendar, a sketchpad and a poster, one after another. They all work: play the beat, mark a day, draw, change the poster and save it. Then the floor breaks along the lines of the mesh, and the swarm sets the same pieces down again as the next page.
 - **Moves:** drawing, typing, placing and copying, each on a loop. A giant cursor drags the next layer open.
 - **Scroll:** a sample page builds as you scroll down and comes apart as you scroll up, beside its live timeline. The next layer is pulled over it like a sheet.
 - **Play:** type your own words, pick the cursors, seconds and order, and copy the code. Then the camera pulls back over the whole canvas.

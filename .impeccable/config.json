@@ -28,7 +28,7 @@
           "site/index.html"
         ],
         "createdAt": "2026-12-23T01:57:57.611Z",
-        "reason": "Claude: false positive, the scan pairs resting text with the hover strip's colour; hovering every control type in a real browser at 1440px measured 6.3:1 or better"
+        "reason": "Claude: false positive, the scan pairs resting text with the hover strip's colour; hover text is white on the blue strip, 6.1:1"
       }
     ]
   }
