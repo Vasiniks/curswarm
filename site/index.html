@@ -5,10 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Curswarm: a swarm of cursors builds your page</title>
 <meta name="description" content="Point Curswarm at any element and a crew of named cursors builds it in front of your visitors. Play it, reverse it, or tie it to scroll. No dependencies.">
-<meta name="theme-color" content="#aebbff">
+<meta name="theme-color" content="#1a3cff">
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
 <link rel="preload" href="./fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="./fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./src/style.css">
 <script>
   // Hide the first screen until it is about to be built, and never for longer than three seconds.
@@ -37,33 +36,41 @@
 <div id="crew" aria-hidden="true">
   <div id="marquee"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><b></b></div>
 </div>
-<button id="tour" type="button"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5"/><circle id="ring" cx="18" cy="18" r="15.5" pathLength="1"/><path class="stop" d="M13 12v12M23 12v12"/><path class="go" d="M14 11l12 7-12 7z"/></svg><span>Pause the tour</span></button>
+<button id="tour" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="stop" d="M3 2h3.5v12H3zM9.500 2H13v12H9.500z"/><path class="go" d="M3 1l11 7-11 7z"/></svg><span>Pause the tour</span></button>
 
 <main>
 <div id="stage">
 
   <section class="sheet" id="canvas" data-dwell="0.3" data-fall="2.4">
     <div class="hero">
-      <div class="hero-copy">
-        <h1>A swarm of cursors builds your page</h1>
-        <p class="lead">Point Curswarm at any element. A crew of named cursors draws the boxes, types the words and drags out the copies until the real thing is standing there. Try what they just made.</p>
-        <div class="actions">
-          <button class="install" data-copy="npm i curswarm"><code>npm i curswarm</code><span class="verb">Copy</span></button>
-          <button class="button" id="again">Build it again</button>
-        </div>
+      <div class="set">
+        <h1 id="set">
+          <span class="row"><span class="tile"><b>A swarm</b></span> <span class="tile sun"><b>of</b></span></span>
+          <span class="row"><span class="tile paper"><b>cursors</b></span></span>
+          <span class="row"><span class="tile ink"><b>builds</b></span> <span class="tile red"><canvas id="picture" data-paint aria-hidden="true"></canvas></span></span>
+          <span class="row"><span class="tile"><b>your</b></span> <span class="tile paper blue"><b>page</b></span></span>
+        </h1>
+        <div id="grips" data-curswarm-ignore></div>
       </div>
-      <div class="made">
-        <div id="bench" data-curswarm-ignore></div>
+      <div class="side">
+        <div class="say">
+          <p class="lead">Point Curswarm at any element. A crew of named cursors draws the boxes, types the words and drags out the copies until the real thing is standing there. Try what they just made.</p>
+          <div class="actions">
+            <button class="install" data-copy="npm i curswarm"><code>npm i curswarm</code><span class="verb">Copy</span></button>
+            <button class="button" id="again">Build it again</button>
+          </div>
+        </div>
         <div class="wish" role="group" aria-label="What the crew makes">
           <button type="button">Drums</button><button type="button">Calendar</button><button type="button">Sketchpad</button><button type="button">Poster</button>
         </div>
+        <div id="bench" data-curswarm-ignore></div>
       </div>
     </div>
   </section>
 
   <section class="sheet" id="moves" data-dwell="0.7" data-fall="1.6">
     <div id="moves-in">
-    <h2>Every page comes down to four moves</h2>
+    <h2 class="wide" data-fit><b>Every page comes</b> <b>down to four moves</b></h2>
     <div class="moves">
       <article>
         <div data-curswarm-whole><div class="stage draw"><i></i><i></i><i></i><i></i><i></i></div></div>
@@ -88,7 +95,7 @@
   <section class="sheet" id="scroll" data-dwell="3.4" data-fall="1.6">
     <div class="scrub">
       <div class="scrub-copy" id="scrub-copy">
-        <h2>Scroll is the playhead</h2>
+        <h2 data-fit><b>Scroll</b> <b>is the</b> <b>playhead</b></h2>
         <p>The whole build is one fixed timeline, so any moment can be shown at any time. Go down to build. Go back up to take it apart.</p>
         <code class="call">swarm.scrub()</code>
       </div>
@@ -117,7 +124,7 @@
   <section class="sheet" id="play" data-dwell="0.7" data-fall="2.2">
     <div class="lab">
       <form class="panel" id="panel">
-        <h2>Direct your own swarm</h2>
+        <h2 data-fit><b>Direct your</b> <b>own swarm</b></h2>
         <label class="field"><span>Your words</span><input id="words" type="text" maxlength="42" value="Many hands, light work" autocomplete="off" spellcheck="false"></label>
         <label class="field"><span>Cursors <output id="cursors-out">8</output></span><span class="range"><i class="track"><i class="fill"><b></b></i></i><input id="cursors" type="range" min="1" max="24" value="8"></span></label>
         <label class="field"><span>Seconds <output id="seconds-out">4</output></span><span class="range"><i class="track"><i class="fill"><b></b></i></i><input id="seconds" type="range" min="1" max="10" value="4"></span></label>
@@ -149,7 +156,7 @@
 
 <div id="docs">
   <section class="sheet landing" id="start">
-    <h2>Put a swarm on it</h2>
+    <h2 class="wide" data-fit><b>Put a swarm</b> <b>on your page</b></h2>
     <div class="ways">
       <div><h3>From npm</h3><pre class="code"><code>npm i curswarm
 
@@ -173,7 +180,7 @@ const [ref] = useCurswarm({
   </section>
 
   <div class="doc">
-    <section><h2>Your page, not a copy</h2>
+    <section><div class="side-head"><h2 data-fit><b>Your page,</b> <b>not a copy</b></h2><canvas class="puzzle" data-first="0" aria-hidden="true"></canvas></div>
       <div class="two">
         <p>Curswarm never redraws your page. It hides what has not been built yet and reveals it in step with the cursors, so fonts, gradients, line breaks and links are exactly yours. When it finishes, or you stop it half way, the markup is what it was before.</p>
         <p>It can also make something new. Hand <code>make()</code> any HTML and the crew clears the spot and builds it, listeners and all. The drum machine at the top of this page was made that way.</p>
@@ -181,7 +188,7 @@ const [ref] = useCurswarm({
       </div>
     </section>
 
-    <section><h2>Controls</h2>
+    <section><div class="side-head"><h2 data-fit><b>Controls</b></h2><canvas class="puzzle" data-first="1" aria-hidden="true"></canvas></div>
       <dl class="api">
         <div><dt>play()</dt><dd>Build the page. The promise resolves when it is finished.</dd></div>
         <div><dt>make(html)</dt><dd>Build something new here. The old content is taken apart first. Takes HTML or elements, and the promise resolves when it stands.</dd></div>
@@ -196,7 +203,7 @@ const [ref] = useCurswarm({
       </dl>
     </section>
 
-    <section><h2>Options</h2>
+    <section><div class="side-head"><h2 data-fit><b>Options</b></h2><canvas class="puzzle" data-first="2" aria-hidden="true"></canvas></div>
       <dl class="api">
         <div><dt>cursors</dt><dd>How many work at once. Matches the size of the page unless you say otherwise.</dd></div>
         <div><dt>duration</dt><dd>Seconds for the whole build, however long the page is.</dd></div>
@@ -214,14 +221,14 @@ const [ref] = useCurswarm({
       </dl>
     </section>
 
-    <section><h2>In your HTML</h2>
+    <section><div class="side-head"><h2 data-fit><b>In your</b> <b>HTML</b></h2><canvas class="puzzle" data-first="3" aria-hidden="true"></canvas></div>
       <dl class="api">
         <div><dt>data-curswarm-ignore</dt><dd>Leave this element alone.</dd></div>
         <div><dt>data-curswarm-whole</dt><dd>Place this element in one piece instead of building it.</dd></div>
       </dl>
     </section>
 
-    <section><h2>Where it comes from</h2>
+    <section><div class="side-head"><h2 data-fit><b>Where it</b> <b>comes from</b></h2><canvas class="puzzle" data-first="4" aria-hidden="true"></canvas></div>
       <div class="two">
         <p>Curswarm is a rewrite of <a href="https://github.com/surfsky/swarm-cursors-js">swarm-cursors-js</a> by surfsky, which was inspired by <a href="https://califa.github.io/swarm-site/">Joel Califa's Swarm</a> and <a href="https://github.com/DhvanilPatel/swarm-cursors">DhvanilPatel's extension</a>. The idea is theirs. The timeline, the scrubbing and building your real page are new here.</p>
         <p>The plates are from Ernst Haeckel's Kunstformen der Natur, in the public domain, by way of Wikimedia Commons. Curswarm is free to use under the MIT licence.</p>
@@ -230,7 +237,7 @@ const [ref] = useCurswarm({
   </div>
 
   <footer>
-    <div class="giant">curswarm</div>
+    <div class="giant" id="giant" role="img" aria-label="curswarm"><i><b>c</b></i><i><b>u</b></i><i><b>r</b></i><i><b>s</b></i><i><b>w</b></i><i><b>a</b></i><i><b>r</b></i><i><b>m</b></i></div>
     <a class="button" href="#canvas" data-go="0">Climb back up</a>
   </footer>
 </div>

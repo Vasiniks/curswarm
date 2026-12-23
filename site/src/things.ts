@@ -126,7 +126,7 @@ function calendar(): Thing {
 }
 
 /* ------------------------------------------------------------------ a sketchpad */
-const INKS: [string, string][] = [['Ink', '#1b0f3b'], ['Blue', '#0d6bff'], ['Red', '#ff4d2e'], ['Green', '#00a35c'], ['Pink', '#ff3d9a']]
+const INKS: [string, string][] = [['Ink', '#0d0d10'], ['Blue', '#1a3cff'], ['Red', '#ff4d1c'], ['Green', '#00a35c'], ['Pink', '#ff3d9a']]
 const strokes: { ink: string; at: [number, number][] }[] = []
 function sketchpad(): Thing {
   let ink = INKS[1][1]
@@ -164,7 +164,7 @@ function sketchpad(): Thing {
   return {
     quiet() {},
     el: h('div', { className: 'thing sketch' },
-      h('div', { className: 'paper' }, hint, cv),
+      h('div', { className: 'paper-pad' }, hint, cv),
       h('footer', {}, h('div', { className: 'inks' }, ...inks),
         button('Undo', () => { strokes.pop(); draw() }),
         button('Save', () => {
@@ -179,10 +179,10 @@ function sketchpad(): Thing {
 
 /* ------------------------------------------------------------------ a poster */
 const PLATES = [
-  ['hummingbirds', 'Small wings', 'Hummingbirds with green, red and orange feathers among leaves', '#ffb0dc'],
-  ['jellyfish', 'Soft bodies', 'Blue and orange jellyfish with long red tentacles', '#ffd23d'],
-  ['moths', 'Night shift', 'Moths with spread wings on a dark ground', '#ff7f3a'],
-  ['bats', 'All ears', 'Faces of bats with large, folded ears', '#aebbff'],
+  ['hummingbirds', 'Small wings', 'Hummingbirds with green, red and orange feathers among leaves', '#ffcf00'],
+  ['jellyfish', 'Soft bodies', 'Blue and orange jellyfish with long red tentacles', '#eceef2'],
+  ['moths', 'Night shift', 'Moths with spread wings on a dark ground', '#ff4d1c'],
+  ['bats', 'All ears', 'Faces of bats with large, folded ears', '#ffcf00'],
 ]
 function poster(): Thing {
   let at = 0

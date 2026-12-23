@@ -23,11 +23,17 @@ float sag(vec2 p){
   float r = distance(p, u_at) / u_reach;
   return -1.5 * smoothstep(0., .3, u_c) * max(e.x, 0.) * max(e.y, 0.) * exp(-r * r * 9.);
 }
-/* One slab of the floor: it falls, turns over in the dark, and is set down again as the next page. */
-mat3 slab(vec2 cell, out vec3 centre, out float back, out float gone){
-  vec2 mid = ((cell + .5) / u_grid * 2. - 1.) * vec2(u_asp, 1.);
+/* Every square of the floor is cut into two triangles, one way or the other. */
+vec2 corner(vec2 cell, float half_, vec2 v){
+  if (half_ > .5) v = 1. - v;
+  if (mod(cell.x + cell.y, 2.) > .5) v.x = 1. - v.x;
+  return v;
+}
+/* One piece of the floor: it falls, turns over in the dark, and is set down again as the next page. */
+mat3 slab(vec2 cell, float half_, out vec3 centre, out float back, out float gone){
+  vec2 mid = ((cell + corner(cell, half_, vec2(.3333))) / u_grid * 2. - 1.) * vec2(u_asp, 1.);
   float r = distance(mid, u_at) / u_reach;
-  vec3 h = h3(cell.x * 3.1 + cell.y * 57.);
+  vec3 h = h3(cell.x * 3.1 + cell.y * 57. + half_ * 13.7);
   float f = clamp((u_c - (.07 + .25 * pow(r, .85) + h.x * .04)) / .17, 0., 1.);
   float g = clamp((u_c - (.44 + .25 * r + h.y * .06)) / .21, 0., 1.);
   back = step(.0001, g);
@@ -92,22 +98,23 @@ void main(){
     const float h = .02;
     v_n = normalize(cross(cloth(p + vec2(h, 0.)) - w, cloth(p + vec2(0., h)) - w));
   } else {
-    float id = float(gl_InstanceID);
+    float half_ = float(gl_InstanceID % 2), id = float(gl_InstanceID / 2);
     vec2 cell = vec2(mod(id, u_grid.x), floor(id / u_grid.x));
     vec3 centre; float gone;
-    mat3 spin = slab(cell, centre, v_back, gone);
-    vec2 mid = ((cell + .5) / u_grid * 2. - 1.) * vec2(u_asp, 1.);
+    mat3 spin = slab(cell, half_, centre, v_back, gone);
+    vec2 spot = corner(cell, half_, a_pos.xy), core = corner(cell, half_, vec2(.3333));
+    vec2 mid = ((cell + core) / u_grid * 2. - 1.) * vec2(u_asp, 1.);
     float r = distance(mid, u_at) / u_reach, when = .07 + .25 * pow(r, .85);
     float crack = v_back > .5 ? 1. - smoothstep(.9, 1., u_c) : smoothstep(when - .1, when, u_c) * smoothstep(0., .04, u_c);
-    vec2 off = (a_pos.xy - .5) / u_grid * vec2(2. * u_asp, 2.);
-    v_uv = (cell + a_pos.xy) / u_grid;
+    vec2 off = (spot - core) / u_grid * vec2(2. * u_asp, 2.);
+    v_uv = (cell + spot) / u_grid;
     vec3 loc = vec3(off * (1. - .045 * crack), 0.);
     if (v_back < .5) loc.z = sag(mid + off) - sag(mid);
     loc.z += a_pos.z * .11 * smoothstep(0., .03, u_c) * (1. - smoothstep(.97, 1., u_c));
     const float h = .01;
     vec2 at = mix(mid + off, mid, crack);
     vec3 slope = normalize(vec3(sag(at - vec2(h, 0.)) - sag(at + vec2(h, 0.)), sag(at - vec2(0., h)) - sag(at + vec2(0., h)), 2. * h));
-    vec3 face = a_side > 1.5 ? vec3(0., 0., -1.) : a_side > .5 ? vec3(sign(a_pos.x - .5) * .6, sign(a_pos.y - .5) * .6, .2) : v_back > .5 ? vec3(0., 0., 1.) : slope;
+    vec3 face = a_side > 1.5 ? vec3(0., 0., -1.) : a_side > .5 ? vec3(normalize(spot - core) * .8, .2) : v_back > .5 ? vec3(0., 0., 1.) : slope;
     v_side = a_side;
     v_n = spin * face;
     w = centre + spin * loc;
@@ -127,52 +134,30 @@ uniform sampler2D u_tex, u_tex2;
 uniform float u_over, u_asp, u_t, u_c, u_doc, u_has, u_dim, u_zoom, u_glow;
 uniform int u_mode, u_id, u_id2;
 uniform vec4 u_clip;
-uniform vec2 u_ptr, u_px;
+uniform vec2 u_ptr, u_px, u_grid;
 out vec4 o;
-const vec3 INK = vec3(.106, .059, .231), DARK = vec3(.062, .027, .16);
+const vec3 DARK = vec3(.04, .04, .05);
 float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float noise(vec2 p){
-  vec2 i = floor(p), f = fract(p);
-  f = f * f * (3. - 2. * f);
-  return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + 1.), f.x), f.y);
+/* How light one triangle is right now, 0 to 1: a sweep crosses the floor and turns them over one by one. */
+float facet(vec2 cell, float side, int id){
+  float k = hash(cell + side * 17.3 + float(id) * 5.1);
+  vec2 at = ((cell + .5) / u_grid * 2. - 1.) * vec2(u_asp, 1.);
+  float sweep = sin(dot(at, vec2(.77, .64)) * 1.5 - u_t * .55 + k * 1.5);
+  float near = exp(-dot(at - u_ptr, at - u_ptr) * 9.);
+  return clamp(k * .45 + .55 * smoothstep(.35, .6, sweep) + near * .7, 0., 1.);
 }
-float dots(vec2 p, float pitch, float r){
-  vec2 g = (fract(p / pitch) - .5) * pitch;
-  float d = length(g), w = min(fwidth(p.y) * 1.2, 14. / u_px.y) + 1e-4;
-  return 1. - smoothstep(r - w, r + w, d);
-}
-/* The ground of every layer. Bright enough everywhere for the text that stands on it. */
+/* The ground of every layer: flat triangles, cut exactly where the floor will break. */
 vec3 ground(int id, vec2 p){
-  float n = noise(p * 1.1 + vec2(u_t * .11, -u_t * .07));
-  float m = noise(p * 1.6 + vec2(9. - u_t * .09, u_t * .06));
-  float near = exp(-dot(p - u_ptr, p - u_ptr) * 7.);
-  if (id == 0) {
-    vec3 c = mix(vec3(.6, .69, 1.), vec3(.83, .73, 1.), smoothstep(.2, .85, n));
-    c = mix(c, vec3(1., .74, .86), smoothstep(.55, .95, m) * .9);
-    return mix(c, INK, dots(p, .062, .0035 + .006 * n + near * .014) * (.13 + near * .3));
-  }
-  if (id == 1) {
-    vec3 c = mix(vec3(1., .52, .22), vec3(1., .42, .5), smoothstep(.25, .85, n + p.x * .12));
-    vec2 q = mat2(.7071, .7071, -.7071, .7071) * p;
-    return mix(c, vec3(1., .77, .3), dots(q, .07, .036 * smoothstep(.35, .95, m) + near * .02));
-  }
-  if (id == 2) {
-    float v = (n * .65 + m * .45) * 9., w = min(fwidth(v), .22);
-    float line = 1. - smoothstep(w * .6, w * 1.8, abs(fract(v) - .5));
-    vec3 c = mix(vec3(.13, .045, .37), vec3(.27, .1, .6), n * n + near * .5);
-    return c + line * mix(vec3(.24, .11, .52), vec3(.55, .16, .5), m) * .55;
-  }
-  if (id == 3) {
-    float s = sin(p.y * 7. + sin(p.x * 1.7 + u_t * .35) * 1.9 + sin(p.x * .6 - u_t * .2) * 2.2 + u_t * .3), w = min(fwidth(s), .16) + 1e-4;
-    vec3 c = mix(vec3(1., .83, .24), vec3(1., .73, .2), smoothstep(-w, w, s));
-    return mix(c, vec3(1., .62, .3), smoothstep(.6, 1., m) * .6);
-  }
-  float k = fract(u_doc) * 3.;
-  vec3 a = vec3(1., .7, .87), b = vec3(.7, .76, 1.), g = vec3(.66, .93, .84), y = vec3(1., .85, .45);
-  vec3 c = mix(mix(mix(a, b, clamp(k, 0., 1.)), g, clamp(k - 1., 0., 1.)), y, clamp(k - 2., 0., 1.));
-  c = mix(c, vec3(1.), smoothstep(.35, .95, n) * .45);
-  float r = length(p - vec2(u_asp * .8, .7)) * 7. - u_t * .35, w = min(fwidth(r), .09) + 1e-4;
-  return mix(c, vec3(1.), .2 * smoothstep(.5 - w, .5 + w, abs(fract(r) - .5) * 2.));
+  vec2 q = (p / vec2(u_asp, 1.) * .5 + .5) * u_grid;
+  vec2 cell = floor(q), f = fract(q);
+  if (mod(cell.x + cell.y, 2.) > .5) f.x = 1. - f.x;
+  float d = f.x + f.y - 1., w = 1.4 * u_grid.y / u_px.y;
+  float v = mix(facet(cell, 0., id), facet(cell, 1., id), smoothstep(-w, w, d));
+  if (id == 0) return mix(vec3(.055, .16, .86), vec3(.2, .35, 1.), v);
+  if (id == 1) return mix(vec3(1., .76, 0.), vec3(1., .87, .22), v);
+  if (id == 2) return mix(vec3(.045, .045, .058), vec3(.13, .13, .165), v);
+  if (id == 3) return mix(vec3(1., .27, .08), vec3(1., .42, .2), v);
+  return mix(vec3(.9, .91, .935), vec3(.985), v);
 }
 vec3 sheet(int id, sampler2D tex, vec2 uv){
   vec3 g = ground(id, (uv * 2. - 1.) * vec2(u_asp, 1.));
@@ -184,16 +169,16 @@ void main(){
     float d = length(v_uv);
     vec2 w = fwidth(v_uv * 2.);
     vec2 l = 1. - smoothstep(w * .7, w * 1.7, abs(fract(v_uv * 2. - .5) - .5));
-    float pulse = .5 + .5 * sin(d * 1.6 - u_t * 3.);
-    vec3 c = DARK + max(l.x, l.y) * mix(vec3(.2, .1, .5), vec3(.75, .2, .6), pulse) * (.25 + .5 * u_glow) * exp(-d * .07);
-    o = vec4(c + vec3(.3, .08, .4) * u_glow * exp(-d * d * .05), 1.);
+    float pulse = smoothstep(.75, 1., sin(d * 1.3 - u_t * 3.));
+    o = vec4(DARK + max(l.x, l.y) * mix(vec3(.2), vec3(.25, .4, 1.), pulse) * (.5 + u_glow * .5 + pulse) * exp(-d * .07), 1.);
     return;
   }
   vec2 s = gl_FragCoord.xy / u_px;
   if (s.x < u_clip.x || s.x > u_clip.z || s.y < u_clip.y || s.y > u_clip.w) discard;
   if (u_mode == 0 && max(v_uv.x, v_uv.y) > 1.) discard;
   vec2 uv = (v_uv - .5) / u_zoom + .5;
-  if (u_over > 0.) { o = texture(u_tex, uv) * u_over; return; }
+  // Only what is solid goes over the swarm. Anything see-through is there already and would double.
+  if (u_over > 0.) { o = texture(u_tex, uv); o *= u_over * smoothstep(.85, 1., o.a); return; }
   vec3 c;
   float busy = smoothstep(0., .03, u_c) * (1. - smoothstep(.96, 1., u_c));
   if (v_side > .5 && v_side < 1.5) c = ground(v_back > .5 ? u_id2 : u_id, vec2(v_uv)) * .5;
@@ -248,10 +233,13 @@ void main(){
       to = vec3(u_at + vec2(cos(a), sin(a)) * (.2 + 1.5 * h.z) * mix(1., 1.5, deep), mix(.12, -6.5 * h.y - .3, deep));
       k *= .7;
     } else {
+      float half_ = mod(floor(id / 3.), 2.);
       vec2 cell = vec2(mod(id, u_grid.x), mod(floor(id / u_grid.x), u_grid.y));
       vec3 centre; float back, gone;
-      mat3 r = slab(cell, centre, back, gone);
-      to = centre + r * vec3(around(h.x / .72, vec4(0., 0., vec2(u_asp, 1.) / u_grid)), .07);
+      mat3 r = slab(cell, half_, centre, back, gone);
+      float s = h.x / .72 * 3., e = fract(s);
+      vec2 v = s < 1. ? vec2(e, 0.) : s < 2. ? vec2(1. - e, e) : vec2(0., 1. - e);
+      to = centre + r * vec3((corner(cell, half_, v) - corner(cell, half_, vec2(.3333))) / u_grid * vec2(u_asp, 1.) * 2., .07);
       if (back < .5) to = vec3((h.xy - .5) * 5., -7. + h.z * 2.);
       k = 150.;
     }
@@ -316,7 +304,7 @@ void main(){
   vec3 p = i_pos + q * size;
   float lit = .62 + .5 * max(dot(n, normalize(vec3(-.35, .5, .8))), 0.) + .16 * smoothstep(.93, 1., dot(n, normalize(vec3(-.2, .25, .95))));
   // At work they have a colour. With nothing to do they are a tint of the ground, far away.
-  v_col = mix(vec4(mix(i_col * lit, vec3(.062, .027, .16), smoothstep(-1.5, -9., p.z) * .8), 1.), u_tone, u_idle);
+  v_col = mix(vec4(mix(i_col * lit, vec3(.04, .04, .05), smoothstep(-1.5, -9., p.z) * .8), 1.), u_tone, u_idle);
   gl_Position = see(p);
 }`
 const FLOCK_FRAG = `#version 300 es
@@ -418,7 +406,7 @@ export class World {
   private show = 0
   private size = 0.03
   private idle = 1
-  private tone: [number, number, number, number] = [0.1, 0.06, 0.23, 0]
+  private tone: [number, number, number, number] = [1, 1, 1, 0]
   private aloft = false
 
   constructor(private canvas: HTMLCanvasElement, readonly count: number) {
@@ -446,12 +434,9 @@ export class World {
     this.quad = surface(q)
     this.whole = surface([0, 0, 0, 0, 2, 0, 0, 0, 0, 2, 0, 0]) // one triangle over the whole screen has no seam
     const b: number[] = []
-    face(b, [0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], 0)
-    face(b, [0, 0, -1], [1, 0, -1], [1, 0, 0], [0, 0, 0], 1)
-    face(b, [0, 1, 0], [1, 1, 0], [1, 1, -1], [0, 1, -1], 1)
-    face(b, [0, 0, -1], [0, 0, 0], [0, 1, 0], [0, 1, -1], 1)
-    face(b, [1, 0, 0], [1, 0, -1], [1, 1, -1], [1, 1, 0], 1)
-    face(b, [0, 0, -1], [0, 1, -1], [1, 1, -1], [1, 0, -1], 2)
+    const C = [[0, 0], [1, 0], [0, 1]]
+    for (const [z, side] of [[0, 0], [-1, 2]]) for (const p of C) b.push(p[0], p[1], z, side)
+    C.forEach((p, k) => { const n = C[(k + 1) % 3]; face(b, [...p, -1], [...n, -1], [...n, 0], [...p, 0], 1) })
     this.brick = surface(b)
     const m: number[] = []
     const X = 72, Y = 44
@@ -540,7 +525,7 @@ export class World {
     const { gl, canvas } = this
     const asp = canvas.width / canvas.height
     const W = canvas.width / this.dpr, H = canvas.height / this.dpr
-    const grid: [number, number] = [Math.max(4, Math.round(W / 112)), Math.max(4, Math.round(H / 112))]
+    const grid: [number, number] = [Math.max(4, Math.round(W / 150)), Math.max(4, Math.round(H / 150))]
     const at: [number, number] = [(f.weak[0] * 2 - 1) * asp, 1 - f.weak[1] * 2]
     const common = (p: Prog) => {
       gl.useProgram(p.p)
@@ -568,7 +553,7 @@ export class World {
     this.move(f, common, carry)
 
     gl.viewport(0, 0, canvas.width, canvas.height)
-    gl.clearColor(0.062, 0.027, 0.16, 1)
+    gl.clearColor(0.04, 0.04, 0.05, 1)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     const { u } = this.page
     common(this.page)
@@ -591,7 +576,7 @@ export class World {
       if (o.to !== undefined) gl.uniform1i(u.u_id2, o.to)
       gl.activeTexture(gl.TEXTURE0)
       gl.bindTexture(gl.TEXTURE_2D, (!o.bare && this.textures.get(f.pages[layer])) || null)
-      if (mode === 1) { gl.bindVertexArray(this.brick); gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, grid[0] * grid[1]) }
+      if (mode === 1) { gl.bindVertexArray(this.brick); gl.drawArraysInstanced(gl.TRIANGLES, 0, 24, grid[0] * grid[1] * 2) }
       else if (mode === 2) { gl.bindVertexArray(this.net); gl.drawArrays(gl.TRIANGLES, 0, this.netSize) }
       else if (mode === 0 && !way) { gl.bindVertexArray(this.whole); gl.drawArrays(gl.TRIANGLES, 0, 3) }
       else { gl.bindVertexArray(this.quad); gl.drawArrays(gl.TRIANGLES, 0, 6) }

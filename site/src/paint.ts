@@ -87,14 +87,17 @@ export function paint(root: HTMLElement, ctx: CanvasRenderingContext2D, w: numbe
         ctx.roundRect(x, y, r.width, r.height, radius)
         ctx.fill()
       }
-      if (bw && cs.borderTopStyle !== 'none') {
+      const side = [bw, parseFloat(cs.borderRightWidth), bb, parseFloat(cs.borderLeftWidth)]
+      if (side.some((v) => v !== bw)) {
+        const tint = [cs.borderTopColor, cs.borderRightColor, cs.borderBottomColor, cs.borderLeftColor]
+        const at = [[x, y, r.width, bw], [x + r.width - side[1], y, side[1], r.height], [x, y + r.height - bb, r.width, bb], [x, y, side[3], r.height]]
+        at.forEach(([a, b, c, d], i) => { if (side[i]) { ctx.fillStyle = tint[i]; ctx.fillRect(a, b, c, d) } })
+      } else if (bw && cs.borderTopStyle !== 'none') {
         ctx.strokeStyle = cs.borderTopColor
         ctx.lineWidth = bw
-        if (bb) {
-          ctx.beginPath()
-          ctx.roundRect(x + bw / 2, y + bw / 2, r.width - bw, r.height - bw, Math.max(0, radius - bw / 2))
-          ctx.stroke()
-        } else { ctx.fillStyle = cs.borderTopColor; ctx.fillRect(x, y, r.width, bw) }
+        ctx.beginPath()
+        ctx.roundRect(x + bw / 2, y + bw / 2, r.width - bw, r.height - bw, Math.max(0, radius - bw / 2))
+        ctx.stroke()
       }
       if (el instanceof HTMLImageElement) {
         if (el.complete && el.naturalWidth) {
@@ -134,15 +137,26 @@ export function paint(root: HTMLElement, ctx: CanvasRenderingContext2D, w: numbe
 
   const range = document.createRange()
   const text = (n: Text, cs: CSSStyleDeclaration) => {
-    const s = n.nodeValue!
+    const s = cs.textTransform === 'uppercase' ? n.nodeValue!.toUpperCase() : n.nodeValue!
     const end = untyped.get(n) ?? s.length
     if (!end) return
     setFont(ctx, cs)
     ctx.fillStyle = cs.color
     ctx.textBaseline = 'alphabetic'
     const up = ctx.measureText('x').fontBoundingBoxAscent
-    let line = '', lx = 0, ly = 0
-    const flush = () => { if (line.trim()) ctx.fillText(line, lx, ly + up); line = '' }
+    // A canvas only knows the named widths, and spaces letters a little differently. Make up the rest.
+    let line = '', lx = 0, ly = 0, end_ = 0
+    const flush = () => {
+      const k = line.trim() ? (end_ - lx) / ctx.measureText(line.trimEnd()).width : 1
+      if (Math.abs(k - 1) > 0.001) {
+        ctx.save()
+        ctx.translate(lx, ly + up)
+        ctx.scale(k, 1)
+        ctx.fillText(line, 0, 0)
+        ctx.restore()
+      } else if (line.trim()) ctx.fillText(line, lx, ly + up)
+      line = ''
+    }
     for (let i = 0; i < end; i++) {
       range.setStart(n, i)
       range.setEnd(n, i + 1)
@@ -150,6 +164,7 @@ export function paint(root: HTMLElement, ctx: CanvasRenderingContext2D, w: numbe
       if (!r || !r.width) continue
       const top = r.top - o.top
       if (!line || Math.abs(top - ly) > 2) { flush(); lx = r.left - o.left; ly = top }
+      if (/\S/.test(s[i])) end_ = r.right - o.left
       line += /\s/.test(s[i]) ? ' ' : s[i]
     }
     flush()
@@ -158,7 +173,23 @@ export function paint(root: HTMLElement, ctx: CanvasRenderingContext2D, w: numbe
   for (const c of root.children) visit(c, 1)
 }
 
+/*
+ * A canvas can only ask for the nine named widths, which is too coarse for letters this large. A
+ * font face that offers a single width always answers with that one, so these fill the gaps.
+ */
+const STEP = 3.125
+const between = new Map<number, string>()
+export async function widths(): Promise<void> {
+  await Promise.all(Array.from({ length: 33 }, (_, i) => 50 + i * STEP).map(async (w) => {
+    if (`${w}%` in STRETCH) return
+    const name = `Anybody-${w * 1000}`
+    const face = new FontFace(name, 'url(./fonts/anybody.woff2)', { weight: '100 900', stretch: `${w}%` })
+    try { document.fonts.add(await face.load()); between.set(w, name) } catch { /* the nearest named width will do */ }
+  }))
+}
+const nearest = (v: number) => Object.entries(STRETCH).reduce((a, b) => (Math.abs(parseFloat(b[0]) - v) < Math.abs(parseFloat(a[0]) - v) ? b : a))[1]
 function setFont(ctx: CanvasRenderingContext2D, cs: CSSStyleDeclaration): void {
-  ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${STRETCH[cs.fontStretch] ?? 'normal'} ${cs.fontSize} ${cs.fontFamily}`
+  const own = /^"?Anybody/.test(cs.fontFamily) ? between.get(Math.round(parseFloat(cs.fontStretch) / STEP) * STEP) : undefined
+  ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${STRETCH[cs.fontStretch] ?? (own ? 'normal' : nearest(parseFloat(cs.fontStretch)))} ${cs.fontSize} ${own ? `"${own}"` : cs.fontFamily}`
   if ('letterSpacing' in ctx) ctx.letterSpacing = cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing
 }

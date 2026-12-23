@@ -16,5 +16,5 @@ const film = async (name, wait, from, to, n) => {
   }
   await p.close()
 }
-await Promise.all([film('0', 250, [0, 0], 0, 26), film('a', 6000, [0, 0.3], 2.6, 22), film('b', 5000, [1, 0.7], 2.2, 12), film('c', 7000, [3, 0.7], 2.85, 18)])
+await Promise.all([film('0', 100, [0, 0], 0, 44), film('a', 6000, [0, 0.3], 2.6, 22), film('b', 5000, [1, 0.7], 2.2, 12), film('c', 7000, [3, 0.7], 2.85, 18)])
 await b.close()

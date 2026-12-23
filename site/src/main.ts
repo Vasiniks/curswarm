@@ -1,7 +1,10 @@
 import { ARROW, COLORS, curswarm, NAMES, type Options, type Order, type Swarm } from 'curswarm'
 import Lenis from 'lenis'
-import { paint, prepare } from './paint'
+import { paint, prepare, widths } from './paint'
+import { Mosaic } from './mosaic'
+import { Tangram } from './tangram'
 import { THINGS, type Thing } from './things'
+import { block, fill, learn } from './type'
 import { flight, hem, World, type Flock, type Frame } from './world'
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!
@@ -15,19 +18,20 @@ const rest = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 /* ------------------------------------------------------------------ everything is built */
 // This site is a demonstration of motion, so it always plays. The tour has a pause button.
-const crew = (target: string | HTMLElement, options: Options = {}) => curswarm(target, { reducedMotion: 'ignore', blueprint: '#0d6bff80', ...options })
+const crew = (target: string | HTMLElement, options: Options = {}) => curswarm(target, { reducedMotion: 'ignore', blueprint: '#ffffff90', ...options })
 
 const bar = crew('#bar', { cursors: 2, duration: 2.4, flock: 0, blueprint: false })
-const hero = crew('.hero', { duration: 4.2, cursors: 3 })
-const moves = crew('#moves-in', { duration: 3, cursors: 5, blueprint: '#1b0f3b80' })
-const copy = crew('#scrub-copy', { duration: 2.6, cursors: 2, blueprint: '#ffb0dc80' })
+const hero = crew('.set', { duration: 3.2, cursors: 4 }) // the headline comes first
+const side = crew('.side', { duration: 4, cursors: 3, seed: 3 })
+const moves = crew('#moves-in', { duration: 3, cursors: 5, blueprint: '#0d0d1080' })
+const copy = crew('#scrub-copy', { duration: 2.6, cursors: 2, blueprint: '#ffffff80' })
 const board = crew('#board', { cursors: 6 })
-const panel = crew('#panel', { duration: 3, cursors: 3, blueprint: '#1b0f3b80' })
+const panel = crew('#panel', { duration: 3, cursors: 3, blueprint: '#0d0d1080' })
 const lab = crew('#lab', { cursors: 8, duration: 4, blueprint: '#ffffff80' })
-const start = crew('#start', { duration: 3.6, cursors: 5 })
+const start = crew('#start', { blueprint: '#0d0d1066', duration: 3.6, cursors: 5 })
 
 const demos = $$('.moves .stage').map((el, i) =>
-  crew(el, { flock: 0, cursors: [2, 1, 2, 3][i], duration: [3.4, 3.4, 2.6, 3.2][i], seed: i + 3, names: NAMES.slice(i * 3), colors: [COLORS[i], COLORS[i + 4], '#0d6bff', '#9333ff'], blueprint: i === 1 ? '#ffb0dc80' : '#1b0f3b66' }))
+  crew(el, { flock: 0, cursors: [2, 1, 2, 3][i], duration: [3.4, 3.4, 2.6, 3.2][i], seed: i + 3, names: NAMES.slice(i * 3), colors: [COLORS[i], COLORS[i + 4], '#0d6bff', '#9333ff'], blueprint: i === 1 ? '#ffffff80' : '#0d0d1066' }))
 let looping = 0
 async function loopDemos(on: boolean): Promise<void> {
   const run = ++looping
@@ -45,6 +49,34 @@ async function loopDemos(on: boolean): Promise<void> {
       if (live()) await rest(350)
     }
   })
+}
+
+/* ------------------------------------------------------------------ letters, tiles and triangles */
+const mosaic = new Mosaic($('#set'), $('#grips'), [[named(8), COLORS[0]], [named(10), COLORS[2]]])
+const tangram = new Tangram($<HTMLCanvasElement>('#picture'), ['#0d0d10', '#ffcf00', '#fff', '#0d0d10', '#fff'])
+const PAINTS = ['#1a3cff', '#0d0d10', '#ff4d1c', '#ffcf00']
+const puzzles = $$('.puzzle').map((el) => new Tangram(el as HTMLCanvasElement, PAINTS, +el.dataset.first!))
+const near = new Set<Element>()
+const watch = new IntersectionObserver((list) => list.forEach((e) => near[e.isIntersecting ? 'add' : 'delete'](e.target)), { rootMargin: '15%' })
+for (const p of puzzles) watch.observe(p.canvas)
+const giant = $('#giant')
+watch.observe(giant)
+const letters = [...giant.children] as HTMLElement[]
+const wide = letters.map(() => 1)
+const natural = letters.map((el) => (/[wm]/.test(el.textContent!) ? 1.5 : 1))
+/** The last word: every letter takes the room it can get, and more when you are near. */
+function squeeze(t: number, dt: number): void {
+  const w = giant.clientWidth, h = giant.clientHeight
+  const want = letters.map((_, i) => natural[i] + (pointer.on > 0.1 ? 2.2 * Math.exp(-(((pointer.x * 8 - i - 0.5) / 1.1) ** 2)) * pointer.on : 0) + 0.75 * Math.sin(t * 1.3 - i * 0.8) ** 8)
+  want.forEach((v, i) => { wide[i] += (v - wide[i]) * (1 - Math.exp(-dt * 9)) })
+  const all = wide.reduce((a, b) => a + b)
+  letters.forEach((el, i) => { el.style.flexGrow = wide[i].toFixed(3); fill(el.firstElementChild as HTMLElement, wide[i] / all * w, h, Math.max(4, w * 0.006)) })
+}
+const settle = () => { learn(); $$('[data-fit]').forEach(block); mosaic.measure(); squeeze(0, 0) }
+/** Everything on the docs page that moves by itself. */
+const play = (t: number, dt: number) => {
+  for (const p of puzzles) if (near.has(p.canvas)) p.draw(t)
+  if (near.has(giant) && foot.progress === 1 && !foot.playing) squeeze(t, dt)
 }
 
 const clock = $('#clock')
@@ -131,7 +163,7 @@ $('#sound').addEventListener('click', (e) => {
 })
 describe()
 
-$('#again').addEventListener('click', () => { gust = 1; void hero.restart(); void bench.restart() })
+$('#again').addEventListener('click', () => { gust = 1; mosaic.rest(); void hero.restart(); void side.restart(); void bench.restart() })
 $$('[data-copy]').forEach((b) => {
   const verb = b.querySelector('.verb')!
   b.addEventListener('click', async () => {
@@ -225,10 +257,10 @@ function startWorld(): boolean {
   if (software && !new URLSearchParams(location.search).has('gl')) { root.classList.remove('gl'); return false }
   const small = innerWidth < 820
   let world: World
-  try { world = new World($<HTMLCanvasElement>('#world'), software ? 400 : small ? 700 : 1700) } catch (e) { console.info('Plain page:', e); root.classList.remove('gl'); return false }
+  try { world = new World($<HTMLCanvasElement>('#world'), software ? 400 : small ? 700 : 1500) } catch (e) { console.info('Plain page:', e); root.classList.remove('gl'); return false }
 
   const docs = $('#docs')
-  const own: Swarm[][] = [[hero, bench], [moves, ...demos], [copy, board], [panel, lab], [start]]
+  const own: Swarm[][] = [[hero, side, bench], [moves, ...demos], [copy, board], [panel, lab], [start]]
   const sheets: Sheet[] = els.map((el, i) => ({ el, start: 0, dwell: +(el.dataset.dwell ?? 0), fall: +(el.dataset.fall ?? 0), swarms: own[i], seen: i === 0 }))
   const last = sheets.length - 1
 
@@ -264,6 +296,7 @@ function startWorld(): boolean {
   }
 
   const layout = () => {
+    settle()
     W = root.clientWidth
     H = sheets[0].el.clientHeight
     dpr = software ? 0.6 : Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.6e6 / (W * H)))
@@ -346,6 +379,7 @@ function startWorld(): boolean {
     if (at === i) return
     at = i
     clear()
+    if (i) mosaic.rest()
     sheets.forEach((s, k) => s.el.classList.toggle('on', k === i))
     docs.classList.toggle('off', i !== last)
     // Slow frames can skip pages altogether, so every other page is put in order here.
@@ -359,6 +393,7 @@ function startWorld(): boolean {
     // Finish whatever is being built, so the picture is the page you were looking at.
     void loopDemos(false)
     void keepMaking(false)
+    if (!i) { mosaic.rest(); stale.add(1) } // the tiles never stand still, so their picture is taken now
     at = -1
     going = i
     clear()
@@ -371,12 +406,12 @@ function startWorld(): boolean {
     docs.classList.add('off')
   }
 
-  const PALE: Flock['tone'] = [1, 1, 1, 0.36], GLOW: Flock['tone'] = [1, 0.69, 0.86, 0.15]
+  const DEEP: Flock['tone'] = [0.02, 0.06, 0.5, 0.42], INK: Flock['tone'] = [0.05, 0.05, 0.06, 0.08], GLOW: Flock['tone'] = [1, 1, 1, 0.1]
   /** Carrying the page about is work. The rest of the time they are far behind it. */
   const choose = (kind: Frame['kind'], i: number, c: number): Flock => {
-    const tone = i === 2 || kind === 'fly' || (kind === 'drag' && c > 0.5) ? GLOW : PALE
+    const tone = i === 2 || kind === 'fly' || (kind === 'drag' && c > 0.5) ? GLOW : i ? INK : DEEP
     // Nothing to carry until the slabs come back up, and nothing left to carry once most of them lie.
-    if (kind === 'cave') return { how: 'slabs', size: 0.055, show: small ? 0.6 : 0.4, idle: c < 0.5 || c > 0.84 ? 1 : 0, tone: c < 0.1 ? PALE : [...GLOW.slice(0, 3), 0.3] as Flock['tone'] }
+    if (kind === 'cave') return { how: 'slabs', size: 0.055, show: small ? 0.6 : 0.4, idle: c < 0.5 || c > 0.84 ? 1 : 0, tone: c < 0.1 ? DEEP : [...GLOW.slice(0, 3), 0.3] as Flock['tone'] }
     if (kind === 'cloth') return { how: 'hem', size: 0.052, show: small ? 0.7 : 0.45, idle: 0, tone }
     if (kind === 'fly') return { how: 'drift', at: [2.05 * (W / H) * 1.16, -1.3, -0.25], scale: 2.8, deep: 0.8, size: 0.13, show: 0.4, idle: 1, tone }
     return { how: 'drift', at: [0, 0, -1.2], deep: 3.4, size: small ? 0.085 : 0.08, show: kind === 'drag' ? 0.12 : small ? 0.24 : 0.32, idle: 1, tone }
@@ -420,6 +455,12 @@ function startWorld(): boolean {
       mark(layer)
       if (layer === 2) { const p = clamp((cur - sheets[2].start) / (sheets[2].dwell * H) * 1.12 - 0.02, 0.001); if (Math.abs(p - board.progress) > 1e-5) board.seek(p) }
     }
+    if (kind === 'rest' && dt) {
+      if (layer === 0) {
+        tangram.draw(t, ...mosaic.picture)
+        if (hero.progress === 1 && !hero.playing) mosaic.work(dt, t, small ? 44 : 48)
+      } else if (layer === last) play(t, dt)
+    }
     const flock = choose(kind, layer, c)
     if (kind + layer !== scene) { scene = kind + layer; if (kind === 'cloth' || kind === 'fly') gust = 0.5 }
     gust *= Math.exp(-dt * 2.2)
@@ -440,7 +481,7 @@ function startWorld(): boolean {
     clearTimeout(idle)
     idle = window.setTimeout(() => {
       if (!stale.size) return
-      const free = [...stale].filter((k) => !sheets[k >> 1].swarms.some((w) => w.playing))
+      const free = [...stale].filter((k) => !(k === 1 && at === 0) && !sheets[k >> 1].swarms.some((w) => w.playing))
       const near = (k: number) => Math.abs((k >> 1) - Math.max(0, at) - 0.4)
       const key = going >= 0 ? undefined : free.sort((a, b) => near(a) - near(b))[0]
       if (key !== undefined) picture(key)
@@ -488,7 +529,7 @@ function startWorld(): boolean {
     [end + H * 0.12, 5], [lenis.limit, (lenis.limit - end) / H * 5.5],
   ]
   for (const w of sheets.slice(1).flatMap((s) => s.swarms)) w.seek(0)
-  void Promise.all([document.fonts.ready, ...els.map(prepare)]).then(() => { sheets.forEach((_, i) => staleSheet(i)); refreshSoon(500) })
+  void Promise.all([document.fonts.ready, widths(), ...els.map(prepare)]).then(() => { sheets.forEach((_, i) => staleSheet(i)); refreshSoon(500) })
   const hash = ['canvas', 'moves', 'scroll', 'play', 'docs'].indexOf(location.hash.slice(1))
   if (hash > 0) go(hash, false)
   requestAnimationFrame(frame)
@@ -499,10 +540,15 @@ function startWorld(): boolean {
 /* ------------------------------------------------------------------ begin */
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
 await Promise.race([document.fonts.ready, rest(1500)])
+settle()
+void document.fonts.ready.then(settle)
+const foot = crew('footer', { autoplay: 'visible', duration: 2.6, cursors: 4 })
 const flying = startWorld()
 if (!flying) {
   // The plain site: the same pages, one after another. Each is still built as it comes into view.
-  const raf = (now: number) => { lenis.raf(now); if (touring.on) stroll(1 / 60); requestAnimationFrame(raf) }
+  settle()
+  addEventListener('resize', settle)
+  const raf = (now: number) => { lenis.raf(now); if (touring.on) stroll(1 / 60); tangram.draw(now / 1000, ...mosaic.picture); play(now / 1000, 1 / 60); requestAnimationFrame(raf) }
   requestAnimationFrame(raf)
   const onSight = (el: HTMLElement, fn: () => void) => new IntersectionObserver((e, o) => { if (e.some((x) => x.intersectionRatio >= 0.2)) { o.disconnect(); fn() } }, { threshold: 0.2 }).observe(el)
   for (const w of [moves, copy, panel, lab, start, ...demos]) w.seek(0)
@@ -512,11 +558,12 @@ if (!flying) {
   board.scrub()
   links.forEach((a, i) => new IntersectionObserver((e) => { if (e[0].isIntersecting) mark(i) }, { rootMargin: '-45% 0px -45% 0px' }).observe($(a.getAttribute('href')!)))
 }
-for (const el of $$('.doc > section, footer')) crew(el, { autoplay: 'visible', duration: 3, cursors: 4 })
+for (const el of $$('.doc > section')) crew(el, { autoplay: 'visible', blueprint: '#0d0d1066', duration: 3, cursors: 4 })
 root.classList.remove('waiting')
 if (scrollY < 10) {
   void bar.seek(0).play()
   void hero.seek(0).play()
+  void side.seek(0).play()
   void bench.seek(0).play()
   if (!location.hash) { touring.wait = 13; tour(true) }
 }
