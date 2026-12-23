@@ -246,7 +246,7 @@ h1 { display: grid; height: 100%; overflow: clip }
   .shop { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) }
   .card .about span { display: none }
   .shop button, .thing header button, .thing footer button { height: 28px; padding: 0 9px }
-  .plan { padding: 1px 4px; font-size: 11px; line-height: 1.08 }
+  .plan { padding: 3px 4px; font-size: 12px; line-height: 1.08 }
   .beats footer { gap: 6px }
   .beats footer output { display: none }
   .track-row { grid-template-columns: 4em minmax(0, 1fr) }
@@ -288,17 +288,17 @@ h1 { display: grid; height: 100%; overflow: clip }
 .note { padding: calc(var(--u) * 2); border: 1px solid var(--line); background: #fff }
 .board { background: var(--paper); border: 1px solid var(--line); overflow: clip; min-height: 0; contain: layout paint }
 .plate-page { display: flex; flex-direction: column; gap: calc(var(--u) * 1.3); height: 100%; padding: calc(var(--u) * 1.8) }
-.plate-page header { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: calc(var(--u) * .8); border-bottom: 1px solid var(--ink); font-size: max(11px, calc(var(--u) * 1)) }
+.plate-page header { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: calc(var(--u) * .8); border-bottom: 1px solid var(--ink); font-size: max(12px, calc(var(--u) * 1)) }
 .plate-page strong { font: 600 calc(var(--u) * 1.4)/1 Anybody }
 .plate-lead { display: grid; grid-template-columns: .85fr 1fr; gap: calc(var(--u) * 1.8); flex: 1.45; min-height: 0 }
 .plate-lead img { width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: 50% 12% }
 .plate-lead h3 { font-size: calc(var(--u) * 2.4); line-height: 1.08 }
-.plate-page p { margin: calc(var(--u) * 1) 0; font-size: max(11px, calc(var(--u) * 1.02)); line-height: 1.45 }
-.pill { display: inline-block; padding: calc(var(--u) * .55) calc(var(--u) * 1.2); background: #ffc83d; font-weight: 600; font-size: max(11px, calc(var(--u) * 1)) }
+.plate-page p { margin: calc(var(--u) * 1) 0; font-size: max(12px, calc(var(--u) * 1.02)); line-height: 1.45 }
+.pill { display: inline-block; padding: calc(var(--u) * .55) calc(var(--u) * 1.2); background: #ffc83d; font-weight: 600; font-size: max(12px, calc(var(--u) * 1)) }
 .plate-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * 1.2); flex: 1; min-height: 0 }
 .plate-row figure { display: flex; flex-direction: column; min-height: 0; overflow: clip }
 .plate-row img { width: 100%; flex: 1; min-height: 0; object-fit: cover; object-position: 50% 8% }
-.plate-row figcaption { padding-top: calc(var(--u) * .5); font-size: max(10px, calc(var(--u) * .88)); white-space: nowrap }
+.plate-row figcaption { padding-top: calc(var(--u) * .5); font-size: max(12px, calc(var(--u) * .88)); white-space: nowrap }
 .lanes { grid-column: 1 / -1; position: relative; padding-top: 24px }
 .rows { display: grid }
 .lane { position: relative; height: clamp(9px, calc(var(--u) * 1), 16px); border-top: 1px solid var(--line) }
@@ -418,12 +418,14 @@ h1 { display: grid; height: 100%; overflow: clip }
   .field input[type=text] { height: 40px }
   .seg span { padding: 7px 4px }
   .canvas { gap: 9px; padding: 12px }
+  .plate-page header strong { font-size: 13px }
+  .plate-row figcaption { letter-spacing: -.02em }
   .lab-nav { gap: 10px; padding-bottom: 8px }
   .lab-nav span { display: none }
   .lab-block { padding: 8px }
-  .lab-block p { font-size: 11.5px; line-height: 1.3 }
+  .lab-block p { font-size: 13px; line-height: 1.3 }
   .lab-block .lab-go { display: none }
-  .lab-stats div { padding: 0 8px; font-size: 11px }
+  .lab-stats div { padding: 0 8px; font-size: 12px; line-height: 1.1 }
   .lab-stats b { font-size: 15px }
   .note { padding: 14px }
   .lab-title { --k: .92 }
@@ -432,7 +434,7 @@ h1 { display: grid; height: 100%; overflow: clip }
   .ways { grid-template-columns: minmax(0, 1fr) }
   .ways > div:not(:last-child) { border-right: 0; border-bottom: 1px solid var(--line) }
   .ways h3 { padding: 10px 14px 0; font-size: 15px }
-  .ways pre { padding: 8px 14px 10px; font-size: 11px; line-height: 1.5 }
+  .ways pre { padding: 8px 14px 10px; font-size: 12px; line-height: 1.5 }
   .doc > section { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 44px 0 }
   .side-head h2 { font-size: 32px }
   .puzzle { position: static; height: 56vw; margin-top: 16px }
@@ -448,7 +450,10 @@ h1 { display: grid; height: 100%; overflow: clip }
   .hero { grid-template-rows: 21svh auto minmax(0, 1fr) }
   .hero .actions { display: none }
   .lead { font-size: 14px }
+  .scrub h2 { font-size: 26px }
+  .scrub h2 b { display: inline }
   .panel { gap: 7px }
+  .thing .plan { padding: 0 4px; border-bottom-width: 1px; line-height: 1 }
   .canvas { grid-template-rows: auto minmax(0, 1fr) minmax(0, .8fr) }
   .lab-nav, .lab-photo, .lab-block { display: none }
   .lab-title { --k: .6 }
