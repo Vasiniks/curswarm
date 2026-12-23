@@ -9,8 +9,8 @@ await p.waitForFunction(() => window.__site)
 await p.evaluate(() => __site.tour(false))
 await p.waitForTimeout(7000) // the intro, then the shapes and pictures
 const r = await p.evaluate(async (ms) => {
-  const { state, stale, later, lenis, sheets } = __site
-  const waiting = [stale.size, later.length]
+  const { state, stale, lenis, sheets } = __site
+  const waiting = stale.size
   const t = [], slowAt = []; let last = performance.now(); const start = last
   await new Promise((done) => requestAnimationFrame(function f(n) {
     const d = n - last; last = n; t.push(d)

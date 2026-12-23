@@ -1,7 +1,7 @@
 {
   "name": "curswarm",
   "version": "0.1.0",
-  "description": "A swarm of multiplayer cursors that builds your real page, on a timeline you can play, reverse or tie to scroll.",
+  "description": "A swarm of multiplayer cursors that builds real HTML in front of your visitors: your page, or anything you hand it. Play it, reverse it, or tie it to scroll.",
   "type": "module",
   "license": "MIT",
   "sideEffects": [

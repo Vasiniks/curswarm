@@ -1,11 +1,9 @@
 /**
- * Everything behind the page: the living colour of each layer, the swarm of a few thousand
- * cursors, and the four ways one layer turns into the next. Pages take part as pictures with a
+ * Everything behind the page: the living colour of each layer, the many small cursors that carry
+ * the pages about and otherwise keep out of the way, and the four ways one layer turns into the next. Pages take part as pictures with a
  * transparent ground, laid over the same moving colour, so the swap from page to picture and back
  * cannot be seen. Units: the screen is 2 high, y points up, the page lies at z = 0.
  */
-import type { Cloud } from './shapes'
-
 const D = 2.3 // distance from the camera to the page
 
 const COMMON = `
@@ -221,15 +219,11 @@ precision highp int;
 layout(location=0) in vec3 a_pos;
 layout(location=1) in vec3 a_vel;
 layout(location=2) in vec3 a_col;
-layout(location=3) in vec3 a_to;
-layout(location=4) in vec4 a_tint;
 ${COMMON}
-uniform int u_how; // 0 a shape, 1 around rectangles, 2 with the slabs, 3 at the hem of the cloth
-uniform mat3 u_spin;
+uniform int u_how; // 0 adrift behind the page, 1 with the slabs, 2 at the hem of the cloth
 uniform vec3 u_off;
 uniform vec2 u_move;
-uniform vec4 u_rects[4];
-uniform float u_scale, u_dt, u_wild, u_count, u_band;
+uniform float u_scale, u_deep, u_dt, u_wild;
 uniform vec3 u_ptr;
 uniform vec4 u_shock;
 out vec3 o_pos, o_vel, o_col;
@@ -239,14 +233,16 @@ void main(){
   vec3 h = h3(id * .731);
   vec3 to, col = PAL[int(mod(id, 6.))];
   float k = mix(16., 46., h.y);
-  if (u_how == 0) { to = u_off + u_spin * a_to * u_scale; col = a_tint.rgb; }
+  if (u_how == 0) {
+    // Seven loose flocks, each on a slow loop of its own.
+    float g = mod(id, 7.), s = h1(g * 3.3 + 1.);
+    float a = g * 2.4 + (mod(g, 2.) * 2. - 1.) * u_t * (.09 + .06 * s) + (h.x - .5) * 1.2;
+    vec2 loop = vec2(cos(a) * (.75 + .5 * s), sin(a * 2. + g) * .8 + sin(a) * .25);
+    vec2 loose = (h.yz - .5) * (.35 + .5 * h1(id * 1.9)) * (1. + .3 * sin(u_t * .7 + g));
+    to = u_off + vec3((loop * vec2(u_asp, 1.) * 1.7 + loose) * u_scale, -u_deep * (s * .8 + h.y * .2));
+    k *= .5;
+  }
   else if (u_how == 1) {
-    vec4 r = u_rects[int(mod(id, u_count))];
-    float out_ = u_band * h.z * h.z;
-    float s = h.x + u_t * (h.y > .3 ? .035 : -.05) * (.6 + h.z);
-    to = vec3(around(s, vec4(r.xy, r.zw + .012 + out_)), .02 + sin(u_t * 2. + id) * .03);
-    k *= 1.6;
-  } else if (u_how == 2) {
     if (u_c < .46 || h.x > .72) {
       float a = h.x * 6.283 + u_t * (1.4 + 2. * h.y), deep = smoothstep(.06, .4, u_c) * (1. - smoothstep(.7, 1., u_c));
       to = vec3(u_at + vec2(cos(a), sin(a)) * (.2 + 1.5 * h.z) * mix(1., 1.5, deep), mix(.12, -6.5 * h.y - .3, deep));
@@ -301,8 +297,9 @@ layout(location=2) in vec3 i_pos;
 layout(location=3) in vec3 i_vel;
 layout(location=4) in vec3 i_col;
 ${COMMON}${VIEW}
-uniform float u_size, u_show, u_all;
-out vec3 v_col;
+uniform float u_size, u_show, u_all, u_idle;
+uniform vec4 u_tone;
+out vec4 v_col;
 void main(){
   float id = float(gl_InstanceID), h = h1(id * .37);
   float sp = length(i_vel.xy);
@@ -312,33 +309,35 @@ void main(){
   float w = sin(u_t * 1.6 + h * 40.) * .6;
   mat3 ry = mat3(cos(w), 0., -sin(w), 0., 1., 0., sin(w), 0., cos(w));
   q = ry * q; n = ry * n;
-  q.xy += rest * dot(q.xy, rest) * min(sp * .3, 1.6); // speed draws them out
+  q.xy += rest * dot(q.xy, rest) * min(sp * .3, 1.6) * (1. - u_idle * .8); // speed draws them out
   mat2 r = mat2(dot(rest, d), rest.x * d.y - rest.y * d.x, -(rest.x * d.y - rest.y * d.x), dot(rest, d));
   q.xy = r * q.xy; n.xy = r * n.xy;
   float size = u_size * (.6 + .8 * h) * smoothstep(u_show, u_show - .06, id / u_all);
   vec3 p = i_pos + q * size;
   float lit = .62 + .5 * max(dot(n, normalize(vec3(-.35, .5, .8))), 0.) + .16 * smoothstep(.93, 1., dot(n, normalize(vec3(-.2, .25, .95))));
-  v_col = mix(i_col * lit, vec3(.062, .027, .16), smoothstep(-1.5, -9., p.z) * .8);
+  // At work they have a colour. With nothing to do they are a tint of the ground, far away.
+  v_col = mix(vec4(mix(i_col * lit, vec3(.062, .027, .16), smoothstep(-1.5, -9., p.z) * .8), 1.), u_tone, u_idle);
   gl_Position = see(p);
 }`
 const FLOCK_FRAG = `#version 300 es
 precision mediump float;
-in vec3 v_col;
+in vec4 v_col;
 out vec4 o;
-void main(){ o = vec4(v_col, 1.); }`
+void main(){ o = v_col; }`
 
 export interface Flock {
-  how: 'shape' | 'around' | 'slabs' | 'hem'
-  shape?: string
-  /** Centre x, y and half width, half height, in world units. */
-  rects?: [number, number, number, number][]
+  how: 'drift' | 'slabs' | 'hem'
+  /** Where a drifting swarm is, how wide it spreads and how far back it reaches. */
   at?: [number, number, number]
   scale?: number
-  turn?: [number, number]
+  deep?: number
   size: number
   /** Share of the swarm that is out, 0 to 1. */
   show: number
-  band?: number
+  /** 0 is at work and in colour, 1 is a tint of the background. */
+  idle: number
+  /** That tint, and how faint it is. */
+  tone: [number, number, number, number]
 }
 export interface Frame {
   t: number
@@ -414,11 +413,12 @@ export class World {
   private drawVao: WebGLVertexArrayObject
   private tf: WebGLTransformFeedback
   private flip = 0
-  private shapes = new Map<string, { buf: WebGLBuffer; aspect: number }>()
   private textures = new Map<number, WebGLTexture>()
   private dpr = 1
   private show = 0
   private size = 0.03
+  private idle = 1
+  private tone: [number, number, number, number] = [0.1, 0.06, 0.23, 0]
   private aloft = false
 
   constructor(private canvas: HTMLCanvasElement, readonly count: number) {
@@ -536,23 +536,6 @@ export class World {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
   }
 
-  learn(name: string, cloud: Cloud): void {
-    const { gl } = this
-    const data = new ArrayBuffer(this.count * 16)
-    const f = new Float32Array(data), b = new Uint8Array(data)
-    for (let i = 0; i < this.count; i++) {
-      f.set(cloud.at.subarray(i * 3, i * 3 + 3), i * 4)
-      b.set(cloud.tint.subarray(i * 4, i * 4 + 4), i * 16 + 12)
-    }
-    const buf = gl.createBuffer()!
-    gl.bindVertexArray(null)
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf)
-    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW)
-    this.shapes.set(name, { buf, aspect: cloud.aspect })
-  }
-  knows(name: string): boolean { return this.shapes.has(name) }
-  aspect(name: string): number { return this.shapes.get(name)?.aspect ?? 1 }
-
   render(f: Frame): void {
     const { gl, canvas } = this
     const asp = canvas.width / canvas.height
@@ -635,17 +618,24 @@ export class World {
     const k = 1 - Math.exp(-f.dt * 3)
     this.show += (f.flock.show - this.show) * k
     this.size += (f.flock.size - this.size) * k
+    this.idle += (f.flock.idle - this.idle) * k
+    f.flock.tone.forEach((v, i) => { this.tone[i] += (v - this.tone[i]) * k })
     common(this.draw)
     camera(this.draw)
     gl.uniform1f(this.draw.u.u_size, this.size)
     gl.uniform1f(this.draw.u.u_show, this.show * 1.07)
     gl.uniform1f(this.draw.u.u_all, this.count)
+    gl.uniform1f(this.draw.u.u_idle, this.idle)
+    gl.uniform4f(this.draw.u.u_tone, ...this.tone)
+    gl.enable(gl.BLEND)
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
     gl.bindVertexArray(this.drawVao)
     gl.bindBuffer(gl.ARRAY_BUFFER, this.mesh)
     for (const i of [0, 1]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 24, i * 12) }
     gl.bindBuffer(gl.ARRAY_BUFFER, this.state[this.flip])
     for (const i of [0, 1, 2]) { gl.enableVertexAttribArray(i + 2); gl.vertexAttribPointer(i + 2, 3, gl.FLOAT, false, STRIDE, i * 12); gl.vertexAttribDivisor(i + 2, 1) }
     gl.drawArraysInstanced(gl.TRIANGLES, 0, this.meshSize, Math.min(this.count, Math.ceil(this.count * this.show * 1.07)))
+    gl.disable(gl.BLEND)
     // The swarm stands behind the words of the page. So it does just before and after a change.
     if (f.kind !== 'rest' && edge > 0) {
       common(this.page)
@@ -669,16 +659,10 @@ export class World {
     const { u } = this.sim
     const k = f.flock
     common(this.sim)
-    gl.uniform1i(u.u_how, ['shape', 'around', 'slabs', 'hem'].indexOf(k.how))
-    const [ry, rx] = k.turn ?? [0, 0]
-    const [cy, sy, cx, sx] = [Math.cos(ry), Math.sin(ry), Math.cos(rx), Math.sin(rx)]
-    gl.uniformMatrix3fv(u.u_spin, false, [cy, sx * sy, -cx * sy, 0, cx, sx, sy, -sx * cy, cx * cy])
+    gl.uniform1i(u.u_how, ['drift', 'slabs', 'hem'].indexOf(k.how))
     gl.uniform3f(u.u_off, ...(k.at ?? [0, 0, 0]))
     gl.uniform1f(u.u_scale, k.scale ?? 1)
-    const rects = k.rects?.length ? k.rects : [[0, 0, 1, 1]]
-    gl.uniform4fv(u.u_rects, [0, 1, 2, 3].flatMap((i) => rects[i % rects.length]))
-    gl.uniform1f(u.u_count, rects.length)
-    gl.uniform1f(u.u_band, k.band ?? 0.1)
+    gl.uniform1f(u.u_deep, k.deep ?? 0)
     gl.uniform1f(u.u_dt, Math.min(f.dt, 0.05))
     gl.uniform1f(u.u_wild, f.wild)
     gl.uniform2f(u.u_move, ...carry)
@@ -688,12 +672,6 @@ export class World {
     gl.bindVertexArray(this.simVao)
     gl.bindBuffer(gl.ARRAY_BUFFER, from)
     for (const i of [0, 1, 2]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 3, gl.FLOAT, false, STRIDE, i * 12) }
-    const shape = this.shapes.get(k.shape ?? '') ?? this.shapes.values().next().value!
-    gl.bindBuffer(gl.ARRAY_BUFFER, shape.buf)
-    gl.enableVertexAttribArray(3)
-    gl.vertexAttribPointer(3, 3, gl.FLOAT, false, 16, 0)
-    gl.enableVertexAttribArray(4)
-    gl.vertexAttribPointer(4, 4, gl.UNSIGNED_BYTE, true, 16, 12)
     gl.bindBuffer(gl.ARRAY_BUFFER, null)
     gl.enable(gl.RASTERIZER_DISCARD)
     gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, this.tf)

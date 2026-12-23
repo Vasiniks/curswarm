@@ -119,3 +119,51 @@ test('scrub follows the scroll position', async ({ page }) => {
   await page.evaluate(() => scrollTo(0, 100))
   await expect.poll(() => page.evaluate(() => (window as any).s.progress)).toBeCloseTo(0.1, 2)
 })
+
+test('make takes the old page apart and builds the new one in its place', async ({ page }) => {
+  await open(page)
+  await make(page, { duration: 0.6 })
+  const r = await page.evaluate(async () => {
+    const { s } = window as any, el = document.querySelector('#site')!
+    const seen: [boolean, number][] = []
+    s.on('progress', (e: any) => seen.push([!!el.querySelector('#new'), e.progress]))
+    await s.make('<h2 id="new">Fresh</h2><p>Built, not swapped.</p>')
+    const all = seen.filter(([fresh]) => !fresh).map(([, p]) => p), old = all.slice(all.indexOf(1)), now = seen.filter(([fresh]) => fresh).map(([, p]) => p)
+    return { html: el.innerHTML, falls: old.length > 2 && old.every((p, i) => !i || p <= old[i - 1]), rises: now.length > 2 && now.every((p, i) => !i || p >= now[i - 1]), end: s.progress }
+  })
+  expect(r).toEqual({ html: '<h2 id="new">Fresh</h2><p>Built, not swapped.</p>', falls: true, rises: true, end: 1 })
+  expect(await page.evaluate(() => CSS.highlights.get('curswarm')!.size)).toBe(0)
+})
+
+test('make: the latest wins, finish skips ahead, and an empty element is a fine place to start', async ({ page }) => {
+  await open(page)
+  await make(page, { duration: 0.6 })
+  const r = await page.evaluate(async () => {
+    const { s, lib } = window as any, el = document.querySelector('#site')!
+    const button = document.createElement('button')
+    button.textContent = 'Alive'
+    let clicks = 0
+    button.onclick = () => clicks++
+    const first = s.make('<p>Never seen</p>')
+    await Promise.all([first, s.make(button)])
+    el.querySelector('button')!.click()
+    const latest = el.innerHTML
+    const third = s.make([document.createElement('hr'), 'x'].slice(0, 1))
+    await new Promise((f) => setTimeout(f, 60))
+    s.pause(); await third
+    const held = el.innerHTML
+    s.finish()
+    const box = document.createElement('div')
+    document.body.append(box)
+    await lib.curswarm(box, { duration: 0.3 }).make('<b>Hi</b>')
+    return { latest, clicks, held, finished: el.innerHTML, box: box.innerHTML }
+  })
+  expect(r).toEqual({ latest: '<button>Alive</button>', clicks: 1, held: expect.stringContaining('<button'), finished: '<hr>', box: '<b>Hi</b>' })
+})
+
+test('make shows the new content at once to visitors who prefer reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await open(page)
+  await make(page)
+  expect(await page.evaluate(() => { const { s } = window as any; void s.make('<p>Now</p>'); return document.querySelector('#site')!.innerHTML })).toBe('<p>Now</p>')
+})

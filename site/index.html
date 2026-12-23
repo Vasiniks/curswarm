@@ -46,13 +46,18 @@
     <div class="hero">
       <div class="hero-copy">
         <h1>A swarm of cursors builds your page</h1>
-        <p class="lead">Point Curswarm at any element. A crew of named cursors draws the boxes, types the words and drags out the copies until your real page is standing there.</p>
+        <p class="lead">Point Curswarm at any element. A crew of named cursors draws the boxes, types the words and drags out the copies until the real thing is standing there. Try what they just made.</p>
         <div class="actions">
           <button class="install" data-copy="npm i curswarm"><code>npm i curswarm</code><span class="verb">Copy</span></button>
           <button class="button" id="again">Build it again</button>
         </div>
       </div>
-      <div class="perch" id="perch" aria-hidden="true"></div>
+      <div class="made">
+        <div id="bench" data-curswarm-ignore></div>
+        <div class="wish" role="group" aria-label="What the crew makes">
+          <button type="button">Drums</button><button type="button">Calendar</button><button type="button">Sketchpad</button><button type="button">Poster</button>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -114,7 +119,7 @@
       <form class="panel" id="panel">
         <h2>Direct your own swarm</h2>
         <label class="field"><span>Your words</span><input id="words" type="text" maxlength="42" value="Many hands, light work" autocomplete="off" spellcheck="false"></label>
-        <label class="field"><span>Cursors <output id="cursors-out">12</output></span><span class="range"><i class="track"><i class="fill"><b></b></i></i><input id="cursors" type="range" min="1" max="24" value="12"></span></label>
+        <label class="field"><span>Cursors <output id="cursors-out">8</output></span><span class="range"><i class="track"><i class="fill"><b></b></i></i><input id="cursors" type="range" min="1" max="24" value="8"></span></label>
         <label class="field"><span>Seconds <output id="seconds-out">4</output></span><span class="range"><i class="track"><i class="fill"><b></b></i></i><input id="seconds" type="range" min="1" max="10" value="4"></span></label>
         <fieldset class="field"><legend>Start from</legend>
           <div class="seg">
@@ -144,7 +149,7 @@
 
 <div id="docs">
   <section class="sheet landing" id="start">
-    <div class="top"><h2>Put a swarm on it</h2><div class="perch" data-shape="globe" aria-hidden="true"></div></div>
+    <h2>Put a swarm on it</h2>
     <div class="ways">
       <div><h3>From npm</h3><pre class="code"><code>npm i curswarm
 
@@ -168,16 +173,18 @@ const [ref] = useCurswarm({
   </section>
 
   <div class="doc">
-    <section><div class="side"><h2>Your page, not a copy</h2><div class="perch" data-shape="page" aria-hidden="true"></div></div>
+    <section><h2>Your page, not a copy</h2>
       <div class="two">
         <p>Curswarm never redraws your page. It hides what has not been built yet and reveals it in step with the cursors, so fonts, gradients, line breaks and links are exactly yours. When it finishes, or you stop it half way, the markup is what it was before.</p>
+        <p>It can also make something new. Hand <code>make()</code> any HTML and the crew clears the spot and builds it, listeners and all. The drum machine at the top of this page was made that way.</p>
         <p>Screen readers and search engines can read the text the whole time. Visitors who prefer reduced motion get the finished page straight away, unless you choose otherwise.</p>
       </div>
     </section>
 
-    <section><div class="side"><h2>Controls</h2><div class="perch" data-shape="controls" aria-hidden="true"></div></div>
+    <section><h2>Controls</h2>
       <dl class="api">
         <div><dt>play()</dt><dd>Build the page. The promise resolves when it is finished.</dd></div>
+        <div><dt>make(html)</dt><dd>Build something new here. The old content is taken apart first. Takes HTML or elements, and the promise resolves when it stands.</dd></div>
         <div><dt>reverse()</dt><dd>Take it apart again.</dd></div>
         <div><dt>pause()</dt><dd>Hold everything where it is.</dd></div>
         <div><dt>seek(0.5)</dt><dd>Jump to any moment from 0 to 1.</dd></div>
@@ -189,7 +196,7 @@ const [ref] = useCurswarm({
       </dl>
     </section>
 
-    <section><div class="side"><h2>Options</h2><div class="perch" data-shape="sliders" aria-hidden="true"></div></div>
+    <section><h2>Options</h2>
       <dl class="api">
         <div><dt>cursors</dt><dd>How many work at once. Matches the size of the page unless you say otherwise.</dd></div>
         <div><dt>duration</dt><dd>Seconds for the whole build, however long the page is.</dd></div>
@@ -198,7 +205,7 @@ const [ref] = useCurswarm({
         <div><dt>names, colors</dt><dd>Your team, your palette. names: false hides the tags.</dd></div>
         <div><dt>scale</dt><dd>Cursor size.</dd></div>
         <div><dt>trail</dt><dd>Comet trails behind the cursors. On by default.</dd></div>
-        <div><dt>flock</dt><dd>How many small companions buzz around each cursor. 4 by default.</dd></div>
+        <div><dt>flock</dt><dd>Small, faint companions behind each cursor. 2 by default, 0 for none.</dd></div>
         <div><dt>blueprint</dt><dd>true, or a color, to outline everything that is still to be built.</dd></div>
         <div><dt>reducedMotion</dt><dd>'respect' shows the finished page to visitors who ask for less motion. 'ignore' always plays.</dd></div>
         <div><dt>sound</dt><dd>Quiet clicks and key taps, made in the browser.</dd></div>
@@ -207,14 +214,14 @@ const [ref] = useCurswarm({
       </dl>
     </section>
 
-    <section><div class="side"><h2>In your HTML</h2><div class="perch" data-shape="tag" aria-hidden="true"></div></div>
+    <section><h2>In your HTML</h2>
       <dl class="api">
         <div><dt>data-curswarm-ignore</dt><dd>Leave this element alone.</dd></div>
         <div><dt>data-curswarm-whole</dt><dd>Place this element in one piece instead of building it.</dd></div>
       </dl>
     </section>
 
-    <section><div class="side"><h2>Where it comes from</h2><div class="perch" data-shape="heart" aria-hidden="true"></div></div>
+    <section><h2>Where it comes from</h2>
       <div class="two">
         <p>Curswarm is a rewrite of <a href="https://github.com/surfsky/swarm-cursors-js">swarm-cursors-js</a> by surfsky, which was inspired by <a href="https://califa.github.io/swarm-site/">Joel Califa's Swarm</a> and <a href="https://github.com/DhvanilPatel/swarm-cursors">DhvanilPatel's extension</a>. The idea is theirs. The timeline, the scrubbing and building your real page are new here.</p>
         <p>The plates are from Ernst Haeckel's Kunstformen der Natur, in the public domain, by way of Wikimedia Commons. Curswarm is free to use under the MIT licence.</p>
@@ -223,7 +230,7 @@ const [ref] = useCurswarm({
   </div>
 
   <footer>
-    <div class="giant perch" data-shape="word" data-curswarm-ignore aria-hidden="true">curswarm</div>
+    <div class="giant">curswarm</div>
     <a class="button" href="#canvas" data-go="0">Climb back up</a>
   </footer>
 </div>

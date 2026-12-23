@@ -82,6 +82,8 @@ export class Swarm {
   private preparing?: Promise<void>
   private doneCount = -1
   private thawing: LiveJob['el'][] = []
+  /** What make() is about to build, while the old content is being taken apart. */
+  private next?: Node[]
 
   constructor(target: string | HTMLElement, options: Options = {}) {
     const el = typeof target === 'string' ? document.querySelector<HTMLElement>(target) : target
@@ -89,7 +91,7 @@ export class Swarm {
     this.target = el
     this.o = {
       cursors: 'auto', duration: 'auto', order: 'reading', autoplay: false, names: NAMES, colors: COLORS,
-      scale: 1, trail: true, flock: 4, blueprint: false, sound: false, shy: true, seed: 7, reducedMotion: 'respect', ...options,
+      scale: 1, trail: true, flock: 2, blueprint: false, sound: false, shy: true, seed: 7, reducedMotion: 'respect', ...options,
     }
     if (this.o.sound) this.audio.enable(true)
     if (this.o.autoplay && !this.still) {
@@ -147,6 +149,7 @@ export class Swarm {
   async play(): Promise<void> {
     if (this.dead) return
     if (this.still) { this.finish(); this.emit('done'); return }
+    if (this.next) return this.run(-1) // paused in the middle of make(): carry on
     if (!this.primed || this.t >= this.line.total) { this.prime(); this.go(0) }
     await this.fonts()
     if (this.dead) return
@@ -156,8 +159,42 @@ export class Swarm {
   /** Take the page apart again, back to an empty canvas. */
   async reverse(): Promise<void> {
     if (this.dead || this.still) return
+    if (this.next) this.swap()
     if (!this.primed) { this.prime(); this.go(this.line.total) }
     return this.run(-1)
+  }
+
+  /**
+   * Build something new here. Whatever the target holds is taken apart first, then `content` is put
+   * in its place and built. Resolves when it is finished. Called again before that, the latest wins.
+   * A string is read as HTML, so never pass text from strangers without escaping it.
+   */
+  async make(content: string | Node | Iterable<Node>): Promise<void> {
+    if (this.dead) return
+    this.unscrub?.()
+    if (typeof content === 'string') {
+      const t = document.createElement('template')
+      t.innerHTML = content
+      // Adopted now, so elements that are defined elsewhere wake up before they are measured.
+      this.next = [...document.importNode(t.content, true).childNodes]
+    } else this.next = content instanceof Node ? (content instanceof DocumentFragment ? [...content.childNodes] : [content]) : [...content]
+    if (this.still) { this.swap(); this.emit('done'); return }
+    if (!this.primed) { this.prime(); this.go(this.line.total) }
+    if (this.t > 0 && this.jobs.length) return this.run(-1)
+    this.swap()
+    return this.play()
+  }
+
+  /** The old content leaves, the new content takes its place, not built yet. */
+  private swap(): void {
+    const nodes = this.next
+    if (!nodes) return
+    this.next = undefined
+    this.release()
+    this.target.replaceChildren(...nodes)
+    if (!this.primed) return
+    this.measure()
+    this.go(0)
   }
 
   pause(): this {
@@ -175,6 +212,7 @@ export class Swarm {
   /** Jump to any moment, 0 to 1. Safe to call on every frame, in either direction. */
   seek(progress: number): this {
     if (this.dead || this.still) return this
+    if (this.next) this.swap()
     if (!this.primed) this.prime()
     this.go(clamp(progress) * this.line.total)
     return this
@@ -183,6 +221,7 @@ export class Swarm {
   /** Show the finished page now. */
   finish(): this {
     this.pause()
+    if (this.next) this.swap()
     if (this.primed) this.go(this.line.total)
     return this
   }
@@ -245,6 +284,7 @@ export class Swarm {
     if (this.dead) return
     this.pause()
     this.dead = true
+    this.next = undefined
     this.unscrub?.()
     this.seen?.disconnect()
     this.resize?.disconnect()
@@ -327,9 +367,11 @@ export class Swarm {
     if (!this.dir) return
     const dt = this.last ? Math.min(0.25, (now - this.last) / 1000) : 1 / 60
     this.last = now
-    const rate = this.line.total / this.duration
+    // Clearing the way for something new goes faster than building it.
+    const rate = (this.line.total / this.duration) * (this.next ? 2.5 : 1)
     this.go(this.t + dt * rate * this.dir)
     if (!this.dir) return // a listener paused us
+    if (this.next && this.t <= 0) { this.swap(); this.dir = 1 }
     if ((this.dir > 0 && this.t >= this.line.total) || (this.dir < 0 && this.t <= 0)) {
       const built = this.dir > 0
       this.dir = 0
@@ -528,6 +570,15 @@ export class Swarm {
 
     const size = this.o.scale
     const poses: { at: Point; press: number; typing: boolean; alpha: number; lean: number }[] = []
+    const fade = Math.min(1, this.t / 0.25) * clamp((total - this.t) / (EXIT * 0.6))
+    // Trails and companions do no work. They stay faint, and underneath everything that does.
+    lanes.forEach((lane, c) => {
+      if (!lane.length) return
+      const spot = this.where(c, this.t)
+      if (spot.y < lo || spot.y > hi) return
+      if (this.o.trail) this.comet(ctx, c, this.color(c), fade * 0.6)
+      if (this.o.flock) this.minnows(ctx, c, this.color(c), fade * 0.3)
+    })
     lanes.forEach((lane, c) => {
       const s = active(lane, this.t)
       if (!s) return
@@ -537,9 +588,6 @@ export class Swarm {
       const typing = busy && job.kind === 'text'
       const spot = this.where(c, this.t)
       if (spot.y < lo || spot.y > hi) return
-      const alpha = Math.min(1, this.t / 0.25) * clamp((total - this.t) / (EXIT * 0.6))
-      if (this.o.trail) this.comet(ctx, c, color, alpha)
-      this.minnows(ctx, c, color, alpha)
       ctx.globalAlpha = 1
       if (busy) {
         this.work(ctx, job, this.state[s.job], (this.t - s.start) / (s.end - s.start), color)
@@ -548,7 +596,7 @@ export class Swarm {
       }
       const before = this.where(c, this.t - 0.03)
       const lean = busy ? 0 : clamp((spot.x - before.x) / 60, -0.5, 0.5)
-      poses[c] = { at: this.shy(c, spot, origin, typing), press: +busy, typing, alpha, lean }
+      poses[c] = { at: this.shy(c, spot, origin, typing), press: +busy, typing, alpha: fade, lean }
     })
 
     poses.forEach((pose, c) => {
@@ -616,7 +664,7 @@ export class Swarm {
       }
       const p = spot(this.t)
       const q = spot(this.t + 0.02)
-      drawMinnow(ctx, p, Math.atan2(q.y - p.y, q.x - p.x), color, (0.42 + (f % 3) * 0.1) * this.o.scale)
+      drawMinnow(ctx, p, Math.atan2(q.y - p.y, q.x - p.x), color, (0.38 + (f % 3) * 0.08) * this.o.scale)
     }
   }
 

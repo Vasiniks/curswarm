@@ -66,7 +66,7 @@ export interface Options {
   scale?: number
   /** Comet trails behind the cursors. Default true. */
   trail?: boolean
-  /** Small companions that buzz around each cursor. Default 4. */
+  /** Small, faint companions that follow each cursor and do no work. 0 for none. Default 2. */
   flock?: number
   /** Faint outlines of everything that is still to be built. Pass a color to choose your own. Default false. */
   blueprint?: boolean | string

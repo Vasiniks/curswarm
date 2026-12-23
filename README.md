@@ -1,16 +1,20 @@
 # curswarm
 
-A swarm of multiplayer cursors that builds your real page: drawing the boxes, typing the text, placing the images and option-dragging the copies. Play it, reverse it, or tie it to scroll. No dependencies, about 10 KB gzipped.
+A swarm of multiplayer cursors that makes things out of real HTML: drawing the boxes, typing the text, placing the images and option-dragging the copies. Point it at a page you already have, or hand it something new to build. Play it, reverse it, or tie it to scroll. No dependencies, about 10 KB gzipped.
+
+```bash
+npm install curswarm
+```
 
 **[See it live: vasiniks.github.io/curswarm](https://vasiniks.github.io/curswarm/)**
 
-[![The demo site: a giant cursor made of thousands of small ones, the floor caving in, and the camera flying over every page](docs/preview.webp)](https://vasiniks.github.io/curswarm/)
+[![The demo site: the crew builds a drum machine beside the headline, the floor caves in, and the camera flies over every page](docs/preview.webp)](https://vasiniks.github.io/curswarm/)
 
 ## Demo site
 
-[The demo site](https://vasiniks.github.io/curswarm/) runs on thousands of cursors, drawn on the graphics card, that keep changing shape as you go down. It scrolls by itself until you take over. Five layers, and four ways to get from one to the next:
+[The demo site](https://vasiniks.github.io/curswarm/) is built in front of you by a small crew of named cursors. The rest of the swarm stays faint in the background until there is something to carry. It scrolls by itself until you take over. Five layers, and four ways to get from one to the next:
 
-- **Canvas:** a crew builds the headline while the swarm turns into a giant cursor, a jellyfish and a knot. Then the floor caves in, and the swarm sets the same slabs down again as the next page.
+- **Canvas:** the crew makes a drum machine, a calendar, a sketchpad and a poster, one after another. They all work: play the beat, mark a day, draw, change the poster and save it. Then the floor caves in, and the swarm sets the same slabs down again as the next page.
 - **Moves:** drawing, typing, placing and copying, each on a loop. A giant cursor drags the next layer open.
 - **Scroll:** a sample page builds as you scroll down and comes apart as you scroll up, beside its live timeline. The next layer is pulled over it like a sheet.
 - **Play:** type your own words, pick the cursors, seconds and order, and copy the code. Then the camera pulls back over the whole canvas.
@@ -31,8 +35,6 @@ Then open the address it prints. `npm run build:site` writes a static copy to `s
 
 ## Quick start
 
-The package is not on npm yet. Until it is, run `npm run build:lib` and import from `dist/`.
-
 ```js
 import { curswarm } from 'curswarm'
 
@@ -40,10 +42,18 @@ const swarm = curswarm('#hero')
 await swarm.play()
 ```
 
-Or without writing any JavaScript, using `dist/curswarm.min.js`:
+To make something that is not on the page yet:
+
+```js
+await swarm.make('<h1>Hello</h1><p>Built while you watch.</p>')
+```
+
+The old content is taken apart first. `make()` also takes elements, so buttons keep their listeners and work as soon as they stand. A string is read as HTML, so escape anything that came from a visitor.
+
+Or without writing any JavaScript:
 
 ```html
-<script type="module" src="curswarm.min.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/curswarm"></script>
 
 <main data-curswarm>Your page, unchanged</main>
 ```
@@ -64,6 +74,7 @@ return <section ref={ref}>…</section>
 | | |
 | --- | --- |
 | `play()` | Build the page. The promise resolves when it is finished. |
+| `make(content)` | Take the old content apart and build this instead: an HTML string, an element, or a list of them. Called again before it is done, the latest wins. |
 | `reverse()` | Take it apart again. |
 | `pause()` `restart()` `finish()` | Hold, start over, or show the finished page now. |
 | `seek(0.5)` | Jump to any moment from 0 to 1. |
@@ -86,7 +97,7 @@ return <section ref={ref}>…</section>
 | `colors` | 8 colors | |
 | `scale` | `1` | Cursor size. |
 | `trail` | `true` | Comet trails behind the cursors. |
-| `flock` | `4` | Small companions that buzz around each cursor. |
+| `flock` | `2` | Small, faint companions behind each cursor. `0` for none. |
 | `blueprint` | `false` | `true`, or a color, outlines everything that is still to be built. |
 | `sound` | `false` | Synthesised clicks and key taps. |
 | `shy` | `true` | Cursors step aside for the visitor's pointer. |
@@ -107,6 +118,7 @@ Curswarm started from [swarm-cursors-js](https://github.com/surfsky/swarm-cursor
 | Timeline | Runs forward, a little different each time | Fixed: seek, reverse, pause, scrub |
 | Length | Speed multiplier | Seconds |
 | `play()` | Resolves when it starts | Resolves when it is finished |
+| New content | No | `make()` builds any HTML in place |
 | Copies | The box only | The whole element, contents included |
 | Resizing | Not followed | Measured again, keeps its place |
 | Types, npm package, React hook | No | Yes |
