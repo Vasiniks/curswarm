@@ -112,7 +112,7 @@ html:not(.gl) #stage .sheet { height: max(var(--h), 660px) }
 .code { padding: 18px 20px; background: #fff; color: var(--ink); font-size: 13px; line-height: 1.7; overflow: auto; white-space: pre }
 
 /* ---------------------------------------------------------------- canvas */
-.hero { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1.36fr); gap: calc(var(--u) * 1.8) calc(var(--u) * 2.2); height: 100%; padding: calc(var(--u) * 3) var(--pad) calc(var(--u) * 3.4) calc(var(--pad) - var(--rule)) }
+.hero { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1.36fr); gap: calc(var(--u) * 1.8) calc(var(--u) * 2.2); height: 100%; padding: calc(var(--u) * 2.6) calc(var(--pad) + var(--u) * 4.5) calc(var(--u) * 5.6) calc(var(--pad) - var(--rule)) }
 .set { position: relative; min-width: 0; min-height: 0; border: 1px solid var(--line) }
 h1 { display: grid; height: 100%; overflow: clip }
 .row { display: grid; min-height: 0 }
@@ -140,7 +140,7 @@ h1 { display: grid; height: 100%; overflow: clip }
 .sky { --c: #5aa2ff }
 .coral { --c: #ff7a5c } .sun { --c: #ffc83d } .leaf { --c: #3cc48f } .grape { --c: #a98bff } .rose { --c: #ff80b3 }
 .on-sky { background-color: #5aa2ff } .on-coral { background-color: #ff7a5c } .on-sun { background-color: #ffc83d } .on-leaf { background-color: #3cc48f } .on-grape { background-color: #a98bff } .on-rose { background-color: #ff80b3 } .on-ink { background-color: var(--ink) }
-.pale-sky { background: #d6e5ff } .pale-coral { background: #ffdcd3 } .tile.sun { background: #ffc83d }
+.tile.sun { background: #ffc83d }
 .badge { display: block; flex: none; width: 1.7em; height: 1.7em; background-image: linear-gradient(to top right, var(--c) 50%, transparent 50%) }
 
 /* The bench. Everything on it is sized by the room it gets. */
@@ -255,7 +255,7 @@ h1 { display: grid; height: 100%; overflow: clip }
 
 /* ---------------------------------------------------------------- moves */
 #moves-in { display: flex; flex-direction: column; height: 100%; padding: 0 var(--pad) calc(var(--u) * 3.6) calc(var(--pad) - var(--rule)) }
-#moves h2 { margin: calc(var(--u) * 3.6) 0 calc(var(--u) * 3); font-size: calc(var(--u) * 4.7) }
+#moves h2 { max-width: 13em; margin: calc(var(--u) * 2.6) 0 calc(var(--u) * 2.4); font-size: calc(var(--u) * 4.2) }
 .moves { background: #151a38; flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--glow) }
 .moves article { display: flex; flex-direction: column; min-width: 0; min-height: 0 }
 .moves article:not(:last-child) { border-right: 1px solid var(--glow) }
@@ -263,21 +263,60 @@ h1 { display: grid; height: 100%; overflow: clip }
 .stage { position: relative; height: 100%; overflow: clip }
 .moves h3 { margin: calc(var(--u) * 1.6) calc(var(--u) * 1.6) 6px; font-size: calc(var(--u) * 1.9) }
 .moves p { margin: 0 calc(var(--u) * 1.6) calc(var(--u) * 1.8); min-height: 4.4em; font-size: clamp(14px, calc(var(--u) * 1.06), 18px); line-height: 1.45; color: #dbe1f0 }
-.draw i { position: absolute }
-/* A robot, from five boxes. */
-.draw i:nth-child(1) { inset: 34% 16% 14%; background: #5aa2ff }
-.draw i:nth-child(2) { inset: 18% 45% 66%; background: #ff80b3 }
-.draw i:nth-child(3) { inset: 43% 56% 43% 25%; background: #ffc83d }
-.draw i:nth-child(4) { inset: 43% 25% 43% 56%; background: #fff }
-.draw i:nth-child(5) { inset: 68% 25% 22%; background: #ff7a5c }
-.type { padding: 12% 11% }
-.type b { display: block; font: 440 calc(var(--u) * 2.1)/1.34 Anybody }
-.place img { position: absolute; object-fit: cover }
-.place img:nth-child(1) { left: 12%; top: 12%; width: 56%; height: 58% }
-.place img:nth-child(2) { right: 12%; bottom: 12%; width: 40%; height: 38% }
-/* A block of flats: one window, eleven copies. */
-.copy { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(4, 1fr); gap: 5% 8%; padding: 12% }
-.copy i { background: #3cc48f linear-gradient(to top right, #ffc83d 50%, transparent 50%) }
+/* Four real pieces of interface, each sized by the room it gets. */
+.stage { container-type: size; display: grid; place-items: center }
+.stage > div { --k: min(1cqw, .74cqh); width: 88cqw; height: 91cqh; background: #fff; color: var(--ink); overflow: clip }
+.stage i { display: block }
+.app { display: grid; grid-template-columns: 17% minmax(0, 1fr) }
+.app-side { display: flex; flex-direction: column; align-items: center; gap: calc(var(--k) * 4.5); padding: calc(var(--k) * 4) 0; background: #151a24 }
+.app-side i:not(.badge) { width: calc(var(--k) * 6); height: calc(var(--k) * 6); background-color: #4a5470 }
+.app-side i.badge { width: calc(var(--k) * 8.5); height: calc(var(--k) * 8.5) }
+.app-side i.on { background-color: #5aa2ff }
+.app-side i.who { margin-top: auto; background-color: #ff80b3 }
+.app-main { display: grid; grid-template-rows: auto minmax(0, 1fr) minmax(0, .85fr) minmax(0, 1.1fr); gap: calc(var(--k) * 3.4); padding: calc(var(--k) * 4) }
+.app-top { display: flex; justify-content: space-between }
+.app-top i { width: 56%; height: calc(var(--k) * 6.5); background-color: #e6eaf2 }
+.app-top i.go { width: 26%; background-color: #2447ff }
+.app-hero { display: flex; flex-direction: column; gap: calc(var(--k) * 2.6); padding: calc(var(--k) * 4.5); background: #ffc83d linear-gradient(to top right, #ff7a5c 50%, transparent 50%) }
+.app-hero i { width: 62%; height: calc(var(--k) * 4.6); background-color: #151a24 }
+.app-hero i:nth-child(2) { width: 42%; height: calc(var(--k) * 2.6) }
+.app-hero i.go { width: 28%; height: calc(var(--k) * 6.5); margin-top: auto; background-color: #fff }
+.app-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--k) * 2.6) }
+.app-cards div { display: flex; flex-direction: column; gap: calc(var(--k) * 2); padding: calc(var(--k) * 2.4); border: 1px solid #151a2440 }
+.app-cards i { width: 88%; height: calc(var(--k) * 2.2); background-color: #aeb7ca }
+.app-cards i:last-child { width: 55% }
+.app-cards i.badge { flex: 1; width: 100%; min-height: 0 }
+.app-chart { display: flex; align-items: flex-end; gap: calc(var(--k) * 1.8); border-bottom: 1.5px solid var(--ink) }
+.app-chart i { flex: 1; background-color: #3cc48f }
+.app-chart i:nth-child(3n) { background-color: #a98bff }
+.bill { display: flex; flex-direction: column; gap: calc(var(--k) * 3); padding: calc(var(--k) * 7); font-size: max(12px, calc(var(--k) * 5)); line-height: 1.3; font-weight: 500 }
+.stage .bill strong { font: 600 calc(var(--k) * 10.5)/1 Anybody; letter-spacing: -.02em }
+.stage .bill p { margin: 0 0 auto; min-height: auto; color: var(--ink); font-size: max(12px, calc(var(--k) * 5.4)); line-height: 1.35 }
+.bill > span { color: #c22c10 }
+.hour { display: flex; gap: .9em; padding-top: calc(var(--k) * 2.6); border-top: 1px solid #151a2440 }
+.hour b { font-weight: 650; font-variant-numeric: tabular-nums }
+.bill em { font-style: normal; color: var(--soft) }
+.stage .guide { display: grid; grid-template: auto minmax(0, 1.5fr) minmax(0, .6fr) minmax(0, 1fr) / repeat(6, minmax(0, 1fr)); gap: calc(var(--k) * 2.4); padding: calc(var(--k) * 4) }
+.guide > * { grid-column: span 2; width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: 50% 12% }
+.guide input { grid-column: 1 / -1; height: calc(var(--k) * 13); padding: 0 12px; border: 1.5px solid var(--ink); background: #fff; font-size: max(12px, calc(var(--k) * 5)); font-weight: 500; pointer-events: none }
+.guide input + img { grid-column: 1 / 4; grid-row: 2 / 4 }
+.guide svg { grid-column: 4 / 7 }
+.stage .quilt { --side: min(22cqw, 15.1cqh); display: grid; grid-template-columns: repeat(4, var(--side)); grid-auto-rows: var(--side); width: auto; height: auto; background: none }
+.quilt div { background: #5aa2ff }
+.quilt svg { display: block; width: 100%; height: 100% }
+@container (max-width: 240px) {
+  .app-cards, .bill p, .bill em, .hour:nth-of-type(n + 3), .guide svg + svg { display: none }
+  .stage .app-main { grid-template-rows: auto minmax(0, 1.2fr) minmax(0, 1fr) }
+  .stage .bill { justify-content: space-between; padding: 10px; gap: 4px }
+  .stage .bill strong { font-size: 19px }
+  .stage .guide { grid-template-rows: 26px minmax(0, 1.4fr) minmax(0, 1fr) }
+  .guide input + img { grid-row: 2 }
+  .guide input { height: 26px; padding: 0 7px }
+}
+@container (max-height: 130px) {
+  .hour, .bill > span { display: none }
+  .stage .bill p { display: block; margin: 0 }
+}
 
 /* ---------------------------------------------------------------- scroll */
 .scrub { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, .62fr) minmax(0, 1.38fr); gap: calc(var(--u) * 2.4) var(--pad); height: 100%; padding: calc(var(--u) * 3) var(--pad) calc(var(--u) * 3.4) calc(var(--pad) - var(--rule)) }
@@ -288,14 +327,25 @@ h1 { display: grid; height: 100%; overflow: clip }
 .note { padding: calc(var(--u) * 2); border: 1px solid var(--line); background: #fff }
 .board { background: var(--paper); border: 1px solid var(--line); overflow: clip; min-height: 0; contain: layout paint }
 .plate-page { display: flex; flex-direction: column; gap: calc(var(--u) * 1.3); height: 100%; padding: calc(var(--u) * 1.8) }
-.plate-page header { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: calc(var(--u) * .8); border-bottom: 1px solid var(--ink); font-size: max(12px, calc(var(--u) * 1)) }
+.plate-page header { display: flex; gap: calc(var(--u) * 1.4); align-items: center; padding-bottom: calc(var(--u) * .8); border-bottom: 1px solid var(--ink); font-size: max(12px, calc(var(--u) * 1)) }
 .plate-page strong { font: 600 calc(var(--u) * 1.4)/1 Anybody }
-.plate-lead { display: grid; grid-template-columns: .85fr 1fr; gap: calc(var(--u) * 1.8); flex: 1.45; min-height: 0 }
+.plate-page header strong { margin-right: auto }
+.plate-text { display: flex; flex-direction: column; min-height: 0 }
+.actions-row { display: flex; gap: calc(var(--u) * .8) }
+.pill.dark { background: var(--ink); color: #fff }
+.pill.ghost { background: #fff; box-shadow: none; border: 1px solid #151a2466 }
+.ten { flex: 1; min-height: 0; display: flex; align-items: flex-end; gap: calc(var(--u) * .5); margin-top: calc(var(--u) * 1.6); border-bottom: 1.5px solid var(--ink) }
+.ten i { flex: 1; background: #3cc48f linear-gradient(to top right, #17865d 50%, transparent 50%) }
+.plate-text small { padding-top: calc(var(--u) * .5); font-size: max(12px, calc(var(--u) * .88)) }
+.visit { display: flex; flex-direction: column; justify-content: space-between; min-height: 0; padding: calc(var(--u) * 1.1); background: #ffc83d; font-size: max(12px, calc(var(--u) * .95)); line-height: 1.3 }
+.visit div { display: flex; justify-content: space-between; gap: 6px; padding-top: calc(var(--u) * .5); border-top: 1px solid #151a2466; white-space: nowrap }
+.visit b { font-weight: 650 }
+.plate-lead { display: grid; grid-template-columns: .85fr 1fr; gap: calc(var(--u) * 1.8); flex: 1.75; min-height: 0 }
 .plate-lead img { width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: 50% 12% }
-.plate-lead h3 { font-size: calc(var(--u) * 2.4); line-height: 1.08 }
+.plate-lead h3 { text-wrap: balance; font-size: calc(var(--u) * 2.05); line-height: 1.08 }
 .plate-page p { margin: calc(var(--u) * 1) 0; font-size: max(12px, calc(var(--u) * 1.02)); line-height: 1.45 }
 .pill { display: inline-block; padding: calc(var(--u) * .55) calc(var(--u) * 1.2); background: #ffc83d; font-weight: 600; font-size: max(12px, calc(var(--u) * 1)) }
-.plate-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * 1.2); flex: 1; min-height: 0 }
+.plate-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.35fr); gap: calc(var(--u) * 1.2); flex: 1; min-height: 0 }
 .plate-row figure { display: flex; flex-direction: column; min-height: 0; overflow: clip }
 .plate-row img { width: 100%; flex: 1; min-height: 0; object-fit: cover; object-position: 50% 8% }
 .plate-row figcaption { padding-top: calc(var(--u) * .5); font-size: max(12px, calc(var(--u) * .88)); white-space: nowrap }
@@ -304,10 +354,10 @@ h1 { display: grid; height: 100%; overflow: clip }
 .lane { position: relative; height: clamp(9px, calc(var(--u) * 1), 16px); border-top: 1px solid var(--line) }
 .lane i { position: absolute; top: 2px; bottom: 3px }
 .head { position: absolute; left: 0; top: 20px; bottom: 0; width: 1.5px; background: var(--ink); will-change: transform }
-.head span { position: absolute; left: 0; bottom: 100%; padding: 1px 6px 2px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums }
+.head span { position: absolute; left: 0; transform: translateX(calc(var(--at, 0) * -100%)); bottom: 100%; padding: 1px 6px 2px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums }
 
 /* ---------------------------------------------------------------- play */
-.lab { display: grid; grid-template-columns: minmax(300px, 410px) minmax(0, 1fr); gap: calc(var(--u) * 2.2); height: 100%; padding: calc(var(--u) * 3) var(--pad) calc(var(--u) * 3.4) calc(var(--pad) - var(--rule)) }
+.lab { display: grid; grid-template-columns: minmax(300px, 410px) minmax(0, 1fr); gap: calc(var(--u) * 2.2); height: 100%; padding: calc(var(--u) * 2.6) calc(var(--pad) + var(--u) * 4.5) calc(var(--u) * 5.6) calc(var(--pad) - var(--rule)) }
 .panel-out { min-height: 0 }
 .panel { display: flex; flex-direction: column; gap: calc(var(--u) * 1.5); height: 100%; padding: calc(var(--u) * 2); border: 1px solid var(--glow); background: #22143a }
 .panel h2 { font-size: calc(var(--u) * 3.5) }
@@ -399,11 +449,10 @@ h1 { display: grid; height: 100%; overflow: clip }
   #again { display: none }
   .wish button { height: 38px; font-size: 14px }
   #moves-in, .scrub, .lab { padding: 16px 16px 52px }
-  #moves h2 { margin: 8px 0 18px }
+  #moves h2 { max-width: none; margin: 8px 0 18px }
   .moves { grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) }
   .moves article:nth-child(2) { border-right: 0 }
   .moves article:nth-child(n + 3) { border-top: 1px solid var(--glow) }
-  .type b { font-size: calc(var(--u) * 2.1) }
   .moves h3 { margin: 10px 12px 3px; font-size: 16px }
   .moves p { margin: 0 12px 10px; min-height: 5.6em; font-size: 13px; line-height: 1.35 }
   .scrub { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); gap: 14px }
@@ -442,8 +491,9 @@ h1 { display: grid; height: 100%; overflow: clip }
   .giant { height: 22vw }
 }
 @media (max-width: 560px) {
-  .plate-lead p { display: none }
-  .plate-lead .pill { margin-top: 12px }
+  .plate-lead p, .plate-page header span, .plate-page header .pill, .pill.ghost, .plate-text small, .visit { display: none }
+  .plate-row { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  .actions-row { margin-top: 12px }
 }
 /* A short phone: the thing being made matters more than the words beside it. */
 @media (max-width: 820px) and (max-height: 740px) {

@@ -12,11 +12,11 @@ npm install curswarm
 
 ## Demo site
 
-[The demo site](https://vasiniks.github.io/curswarm/) is built in front of you by a small crew of named cursors. The page stands on a slowly moving mesh of triangles, where the rest of the swarm sits and waits until there is something to carry. Now and then a triangle fills with colour and empties again. It scrolls by itself until you take over. Five layers, and four ways to get from one to the next:
+[The demo site](https://vasiniks.github.io/curswarm/) is built in front of you by a small crew of named cursors. The page stands on a slowly moving mesh of triangles, where the rest of the swarm sits and waits until there is something to carry. From one corner of every layer grows a crystal of coloured triangles. It scrolls by itself, at one easy pace, and waits at every page until the crew is done. Take over whenever you like; leave it alone for a while and it goes on. Five layers, and four ways to get from one to the next:
 
 - **Canvas:** every few seconds a cursor moves one of the dividers between the words, and the letters stretch to fill the room. Drag them yourself, too. Beside them the crew makes four sample pages, one after another: a dashboard with a chart, a print shop with a basket, a week planner and a six-track beat machine. They all work: change the time span, fill the basket, plan an hour, play the beat. Then the floor breaks along the lines of the mesh, and the swarm sets the same pieces down again as the next page.
-- **Moves:** drawing, typing, placing and copying, each on a loop. A giant cursor drags the next layer open.
-- **Scroll:** a sample page builds as you scroll down and comes apart as you scroll up, beside its live timeline. The next layer is pulled over it like a sheet.
+- **Moves:** drawing, typing, placing and copying, each on a real piece of interface: an app window, a workshop programme, a field guide and a quilt. A giant cursor drags the next layer open.
+- **Scroll:** the page of a museum builds as you scroll down and comes apart as you scroll up, beside its live timeline. The next layer is pulled over it like a sheet.
 - **Play:** type your own words, pick the cursors, seconds and order, and copy the code. Then the camera pulls back over the whole canvas.
 - **Docs:** every control and option.
 

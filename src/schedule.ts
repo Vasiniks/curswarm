@@ -77,10 +77,20 @@ export function schedule(
       side === 0 ? { x: opts.width * f, y: -60 }
       : side === 1 ? { x: opts.width + 60, y: opts.height * f }
       : { x: -60, y: opts.height * (1 - f) }
-    return { free: i * 0.05, at }
+    return { free: i * 0.12, at, busy: undefined as Point | undefined }
   })
 
-  const lookahead = count * 2 + 4
+  // Everybody wants some room. Work next to a colleague is left for later, if there is any elsewhere.
+  const room = 0.75 * Math.sqrt((opts.width * opts.height) / count) || 1
+  const crowd = (job: Job, me: number) => {
+    let sum = 0
+    for (let i = 0; i < count; i++) {
+      const o = cursors[i].busy
+      if (i !== me && o) sum += Math.exp(-(((job.x + job.w / 2 - o.x) ** 2 + (job.y + job.h / 2 - o.y) ** 2) / (room * room)))
+    }
+    return sum
+  }
+  const lookahead = count * 6 + 8
   while (queue.length) {
     let c = 0
     for (let i = 1; i < count; i++) if (cursors[i].free < cursors[c].free) c = i
@@ -100,7 +110,7 @@ export function schedule(
       }
       if (blocked) continue
       const start = Math.max(ready, cur.free + travelTime(cur.at, jobStart(job)))
-      const cost = start + seen * 0.03
+      const cost = start + seen * 0.03 + crowd(job, c) * 1.6
       if (cost < bestCost) { bestCost = cost; best = q; bestStart = start }
       if (++seen >= lookahead) break
     }
@@ -113,7 +123,7 @@ export function schedule(
     const end = bestStart + jobLength(job)
     const swoop = (): Point => {
       const a = rand() * Math.PI * 2
-      const m = Math.min(900, 160 + dist * 1.5) * (0.6 + rand() * 0.8)
+      const m = Math.min(560, 120 + dist * 1.1) * (0.6 + rand() * 0.8)
       return { x: Math.cos(a) * m, y: Math.sin(a) * m }
     }
     const step: Step = {
@@ -127,6 +137,7 @@ export function schedule(
     lanes[c].push(step)
     cur.free = end + 0.04 + rand() * 0.08
     cur.at = jobEnd(job)
+    cur.busy = { x: job.x + job.w / 2, y: job.y + job.h / 2 }
   }
 
   let built = 0

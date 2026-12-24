@@ -26,15 +26,21 @@ const bar = crew('#bar', { cursors: 1, duration: 2.4, blueprint: false })
 const hero = crew('.set', { duration: 3.6, cursors: 3 }) // the headline comes first
 const side = crew('.said', { duration: 3, cursors: 1, seed: 3 })
 const tabs = crew('.make', { duration: 1.6, cursors: 1, seed: 5 })
+// One tile and its copies, a quarter turn further each time, so together they make a pattern.
+const quilt = (i: number) => {
+  const x = i % 4, y = i >> 2, turn = ((x & 1) ^ (y & 1) ? (y & 1 ? 3 : 1) : y & 1 ? 2 : 0) * 90, [a, b, c] = [['#5aa2ff', '#1d3fae', '#ffc83d'], ['#a98bff', '#4b2f9e', '#ff80b3']][((x >> 1) + (y >> 1)) & 1]
+  return `<div><svg viewBox="0 0 40 40"><g transform="rotate(${turn} 20 20)"><path fill="${a}" d="M0 0h40v40H0z"/><path fill="${b}" d="M0 0h40L0 40z"/><path fill="${c}" d="M40 40H20l20-20z"/><path fill="#fff" d="M0 0h20L0 20z"/><path fill="${a}" d="M0 0h10L0 10z"/></g></svg></div>`
+}
+$('#quilt').innerHTML = Array.from({ length: 24 }, (_, i) => quilt(i)).join('')
 const moves = crew('#moves-in', { duration: 3.4, cursors: 4, blueprint: DARK })
 const copy = crew('#scrub-copy', { duration: 2.6, cursors: 1 })
-const board = crew('#board', { cursors: 5 })
+const board = crew('#board', { cursors: 4 })
 const panel = crew('#panel', { duration: 3, cursors: 2, blueprint: DARK })
-const lab = crew('#lab', { cursors: 8, duration: 5, scale: 1.15 })
+const lab = crew('#lab', { cursors: 5, duration: 5, scale: 1.1 })
 const start = crew('#start', { duration: 3.6, cursors: 3 })
 
 const demos = $$('.moves .stage').map((el, i) =>
-  crew(el, { cursors: [2, 1, 2, 3][i], duration: [3.4, 3.4, 2.6, 3.2][i], seed: i + 3, names: NAMES.slice(i * 3), colors: [COLORS[i], COLORS[i + 4], '#0d6bff', '#9333ff'], blueprint: DARK }))
+  crew(el, { cursors: [3, 2, 2, 3][i], duration: [6, 5.5, 4.5, 5][i], scale: 0.9, seed: i + 3, names: NAMES.slice(i * 3), colors: [COLORS[i], COLORS[i + 4], '#0d6bff', '#9333ff'], blueprint: DARK }))
 let looping = 0
 /** All four stand finished. One at a time is taken apart and built again. */
 async function loopDemos(on: boolean): Promise<void> {
@@ -44,7 +50,7 @@ async function loopDemos(on: boolean): Promise<void> {
   if (moves.progress < 1) await moves.play()
   await Promise.all(demos.map(async (d, i) => { await rest(i * 450); if (live() && d.progress < 1) await d.play() }))
   for (let i = 0; live(); i = (i + 1) % demos.length) {
-    await rest(1300)
+    await rest(1800)
     if (live()) await demos[i].reverse()
     if (live()) await rest(300)
     if (live()) await demos[i].play()
@@ -100,18 +106,19 @@ function drawLanes(): void {
 board.on('ready', drawLanes)
 board.on('progress', ({ progress }) => {
   head.style.transform = `translateX(${progress * laneWidth}px)`
+  clock.style.setProperty('--at', progress.toFixed(3)) // never off the edge
   clock.textContent = `${(progress * board.duration).toFixed(1)} s`
 })
 
 /* ------------------------------------------------------------------ the bench: things that work */
 const wishes = $$('.wish button')
 let thing: Thing
-let opening = 2600
+let opening = 1500
 let making = 0, shift = 0, taken = false
 const point = (i: number) => { making = i; wishes.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i))) }
 const fresh = (i: number) => { thing?.quiet(); point(i); return (thing = THINGS[i]()).el }
 $('#bench').append(fresh(0))
-const bench = crew('#bench', { cursors: 5, duration: 6.5, scale: 1.25 })
+const bench = crew('#bench', { cursors: 4, duration: 5.2, scale: 1.2 })
 /** One thing after another, until somebody uses one. Then it is theirs. */
 async function keepMaking(on: boolean): Promise<void> {
   const run = ++shift
@@ -207,39 +214,65 @@ addEventListener('pointerdown', (e) => Object.assign(shock, { x: e.clientX / inn
 
 /* ------------------------------------------------------------------ scrolling, by hand or by itself */
 const lenis = new Lenis({ lerp: 0.085, respectReducedMotion: false })
-const touring = { on: false, y: 0, stop: 0, wait: 0, stops: [] as [number, number][] }
+/** A place on the page, and what has to be finished there before going on. */
+interface Stop { y: number; pause?: number; ready?: () => boolean; slow?: number }
+const PACE = 0.34, PUSH = 0.45 // screens a second, and how gently it gets there
+const touring = { on: false, y: 0, speed: 0, next: 0, still: 0, held: 0, idle: Infinity, stops: [] as Stop[] }
 const button = $('#tour')
 const say = (text: string) => { button.lastElementChild!.textContent = text; button.classList.toggle('off', !touring.on) }
-/** Where the tour goes: a place on the page and how many seconds it takes to get there. */
-let plan = (): [number, number][] => [[lenis.limit, lenis.limit / 140]]
-function tour(on: boolean): void {
+const done = (...list: Swarm[]) => list.every((w) => w.progress === 1 && !w.playing)
+/** Where the page goes by itself. */
+let plan = (): Stop[] => [{ y: 0, pause: 0.6, ready: () => done(bench) }, { y: lenis.limit, slow: 0.45 }]
+function tour(on: boolean, now = false): void {
+  touring.idle = Infinity
   if (touring.on === on) return
   touring.on = on
   if (on) {
     if (scrollY >= lenis.limit - 4) lenis.scrollTo(0, { immediate: true })
     touring.y = scrollY
     touring.stops = plan()
+    touring.speed = touring.still = touring.held = 0
+    touring.next = touring.stops.findIndex((s) => s.y > touring.y + (now ? 1 : -1))
   }
-  say(on ? 'Pause the tour' : 'Play the tour')
+  say(on ? 'Pause auto-scroll' : 'Auto-scroll')
 }
-/** One frame of the tour. Returns the exact, unrounded position. */
+/** One frame of it. Returns the exact, unrounded position. */
 function stroll(dt: number): number {
-  const { stops } = touring
-  let from = 0, i = 0
-  while (i < stops.length && touring.y >= stops[i][0] - 0.01) from = stops[i++][0]
-  if (i === stops.length) { tour(false); say('Tour again'); return touring.y }
-  if (touring.wait > 0) { touring.wait -= dt; return touring.y }
-  const [to, secs] = stops[i]
-  touring.y = Math.min(to, touring.y + ((to - from) / secs) * dt)
+  const s = touring.stops[touring.next], h = innerHeight
+  if (!s) { tour(false); say('From the top'); return touring.y }
+  const left = s.y - touring.y
+  if (left <= 0.5) {
+    // Never leave before the crew is done, but do not wait for ever either.
+    touring.held += dt
+    if (!s.ready || s.ready() || touring.held > 14) touring.still += dt
+    if (touring.still < (s.pause ?? 0)) { touring.speed = 0; return touring.y }
+    touring.next++
+    touring.still = touring.held = 0
+    return touring.y
+  }
+  // Pick up speed gently, keep one pace, and slow down in time for the next stop.
+  const top = PACE * (s.slow ?? 1) * h
+  touring.speed = Math.min(touring.speed + PUSH * h * dt, Math.max(touring.speed - PUSH * h * dt, top), s.pause ? Math.sqrt(2 * PUSH * h * left) + 4 : Infinity)
+  touring.y = Math.min(s.y, touring.y + touring.speed * dt)
   lenis.scrollTo(touring.y, { immediate: true, force: true })
   button.style.setProperty('--p', String(touring.y / lenis.limit))
   return touring.y
 }
-button.addEventListener('click', (e) => { e.stopPropagation(); touring.wait = 0; tour(!touring.on) })
-// Any sign of a hand on the wheel, and the wheel is yours.
-const mine = (e: Event) => { if (!(e.target as Element).closest?.('#tour')) tour(false) }
-for (const type of ['wheel', 'touchstart', 'pointerdown'] as const) addEventListener(type, mine, { passive: true, capture: true })
-addEventListener('keydown', (e) => { if (!(e.target as Element).closest?.('#tour')) tour(false) })
+button.addEventListener('click', (e) => { e.stopPropagation(); tour(!touring.on, true) })
+// Any sign of a hand on the wheel, and the wheel is yours. Leave it alone for a while and the page goes on.
+const IDLE = 9
+const mine = (e: Event) => {
+  const el = e.target as Element
+  if (el.closest?.('#tour')) return
+  const was = touring.on || touring.idle < Infinity
+  tour(false)
+  // Whoever uses something on the page, or types, is not here for the ride.
+  if (was && !(e.type !== 'wheel' && el.closest?.('#stage :is(button, input, label, form, .set, #bench)'))) touring.idle = IDLE
+}
+for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const) addEventListener(type, mine, { passive: true, capture: true })
+addEventListener('pointermove', () => { if (touring.idle < IDLE) touring.idle = IDLE }, { passive: true })
+/** Counts down to setting off again. Not in the docs: people read there. */
+const wake = (dt: number) => { if (touring.idle < Infinity && !document.hidden && scrollY < $('#docs').offsetTop - 4 && (touring.idle -= dt) < 0) tour(true) }
 
 /* ------------------------------------------------------------------ the world behind the page */
 const links = $$('nav a')
@@ -427,7 +460,7 @@ function startWorld(): boolean {
     if (kind === 'cave') return { how: 'slabs', size: 0.042, show: small ? 0.4 : 0.2, idle: c < 0.5 || c > 0.84 ? 1 : 0, tone: c < 0.1 ? INK : GLOW }
     if (kind === 'cloth') return { how: 'hem', size: 0.042, show: small ? 0.4 : 0.22, idle: 0, tone }
     if (kind === 'fly') return { how: 'mesh', at: [2.05 * (W / H) * 1.16, -1.3, -0.25], scale: 3.4, size: 0.1, show: 0.2, idle: 1, tone }
-    return { how: 'mesh', at: [0, 0, -0.02], size: small ? 0.036 : 0.034, show: small ? 0.05 : 0.045, idle: 1, tone }
+    return { how: 'mesh', at: [0, 0, -0.02], size: small ? 0.036 : 0.034, show: 0.024, idle: 1, tone }
   }
 
   const frame = (now: number) => {
@@ -439,6 +472,7 @@ function startWorld(): boolean {
     if (slow > 5 && steps < (software ? 1 : 3) && t > 1) { world.coarser(); steps++; slow = 0 }
     prev = now
     t += dt
+    wake(dt)
     cur = touring.on ? stroll(dt) : Math.max(0, scrollY)
 
     let i = last
@@ -534,14 +568,19 @@ function startWorld(): boolean {
     lenis.scrollTo(s.start + share * H, { immediate: true, force: true })
     touring.y = scrollY
     touring.stops = plan()
+    touring.next = touring.stops.findIndex((x) => x.y > touring.y - 1)
     refreshSoon()
   })
 
   layout()
-  // Seconds for each part: a rest on the page, then the way to the next one.
+  // Every page is looked at when it stands. The way there is always the same pace.
   plan = () => [
-    ...sheets.slice(0, last).flatMap((s, i): [number, number][] => [[s.start + s.dwell * H, [2.5, 9, 9, 7][i]], [s.start + (s.dwell + s.fall) * H, [6, 4, 4.5, 6.5][i]]]),
-    [end + H * 0.12, 5], [lenis.limit, (lenis.limit - end) / H * 5.5],
+    { y: 0, pause: 0.6, ready: () => done(bench) },
+    { y: sheets[1].start + 2, pause: 2.6, ready: () => done(moves, ...demos) || looping > 0 && demos.every((d) => d.progress > 0) && moves.progress === 1 },
+    { y: sheets[2].start + sheets[2].dwell * H, pause: 1.4 },
+    { y: sheets[3].start + 2, pause: 1.8, ready: () => done(panel, lab) },
+    { y: end + 2, pause: 2, ready: () => done(start) },
+    { y: lenis.limit, slow: 0.45 },
   ]
   for (const w of sheets.slice(1).flatMap((s) => s.swarms)) w.seek(0)
   void Promise.all([document.fonts.ready, widths(), ...els.map(prepare)]).then(() => { sheets.forEach((_, i) => staleSheet(i)); refreshSoon(500) })
@@ -563,7 +602,7 @@ if (!flying) {
   // The plain site: the same pages, one after another. Each is still built as it comes into view.
   settle()
   addEventListener('resize', settle)
-  const raf = (now: number) => { lenis.raf(now); if (touring.on) stroll(1 / 60); rulers.draw(scrollY, pointer.seen ? [pointer.x * innerWidth, pointer.y * innerHeight] : undefined, '#151a24'); tangram.draw(now / 1000, ...mosaic.picture); play(now / 1000, 1 / 60); requestAnimationFrame(raf) }
+  const raf = (now: number) => { lenis.raf(now); wake(1 / 60); if (touring.on) stroll(1 / 60); rulers.draw(scrollY, pointer.seen ? [pointer.x * innerWidth, pointer.y * innerHeight] : undefined, '#151a24'); tangram.draw(now / 1000, ...mosaic.picture); play(now / 1000, 1 / 60); requestAnimationFrame(raf) }
   requestAnimationFrame(raf)
   const onSight = (el: HTMLElement, fn: () => void) => new IntersectionObserver((e, o) => { if (e.some((x) => x.intersectionRatio >= 0.2)) { o.disconnect(); fn() } }, { threshold: 0.2 }).observe(el)
   for (const w of [moves, copy, panel, lab, start, ...demos]) w.seek(0)
@@ -579,5 +618,5 @@ if (scrollY < 10) {
   void bar.seek(0).play()
   void hero.seek(0).play()
   for (const w of [side, tabs, bench]) w.seek(0)
-  if (!location.hash) { touring.wait = 15; tour(true) }
+  if (!location.hash) { tour(true) }
 }

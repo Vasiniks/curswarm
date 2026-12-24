@@ -19,6 +19,17 @@ describe('schedule', () => {
     for (const j of forty) for (const d of j.deps) expect(t.steps[j.id].start).toBeGreaterThanOrEqual(t.steps[d].end)
   })
 
+  it('gives everybody room: cursors do not work side by side while there is work elsewhere', () => {
+    const jobs = Array.from({ length: 60 }, (_, i) => job(i, { x: (i % 6) * 130, y: Math.floor(i / 6) * 70, h: 50 }))
+    const { lanes, built } = schedule(jobs, { ...base, width: 780, height: 700 })
+    let close = 0, all = 0
+    for (let t = 1; t < built - 1; t += 0.05) {
+      const at = lanes.flatMap((l) => l.filter((s) => s.start <= t && s.end >= t).map((s) => jobs[s.job]))
+      at.forEach((a, i) => at.slice(i + 1).forEach((b) => { all++; if (Math.hypot(a.x - b.x, a.y - b.y) < 150) close++ }))
+    }
+    expect(close / all).toBeLessThan(0.05)
+  })
+
   it('never has one cursor doing two things at once', () => {
     for (const lane of schedule(forty, base).lanes) {
       for (let i = 1; i < lane.length; i++) {

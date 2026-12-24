@@ -155,9 +155,24 @@ vec3 ground(int id, vec2 p){
   vec3 a = id == 0 ? vec3(.89, .907, .94) : id == 1 ? vec3(.085, .106, .225) : id == 2 ? vec3(.862, .932, .908) : id == 3 ? vec3(.158, .092, .238) : vec3(.915, .91, .957);
   vec3 b = a + (dark ? vec3(.034, .042, .07) : vec3(.05, .042, .035));
   vec3 c = mix(a, b, m.g);
-  c = c * (1. - tint.a * (dark ? .36 : .5)) + tint.rgb * (dark ? .36 : .5);
-  c = mix(c, dark ? vec3(.46, .5, .68) : vec3(.46, .5, .64), m.r * (dark ? .5 : .42));
-  return dark ? c + vec3(.24, .34, .7) * m.b : mix(c, vec3(.14, .28, 1.), m.b * .85);
+  // Every layer has one crystal, growing from a corner of its own. The rest of the mesh stays quiet.
+  vec2 q = (tint.xy * 2. - 1.) * vec2(u_asp, 1.);
+  vec2 from = id == 1 ? vec2(u_asp, 1.) : id == 2 ? vec2(-u_asp, 1.) : id == 4 ? vec2(-u_asp, -1.) : vec2(u_asp, -1.);
+  float wide = min(1., u_asp), way = atan(q.y - from.y, q.x - from.x);
+  float reach = (id == 0 ? 1.15 : id == 1 ? (u_asp < 1. ? .7 : .95) : id == 2 ? 1.05 : 1.) * wide + .1 * sin(way * 5. + u_t * .3) + .05 * sin(u_t * .47);
+  float far = distance(q, from) + (tint.z - .5) * .34 * wide;
+  float grow = smoothstep(reach, reach - .32 * wide, far);
+  float full = smoothstep(-.02, .06, tint.a - (1. - grow)) * step(.001, grow);
+  int ring = int(clamp(far / reach * 3.4 + (fract(tint.z * 7.) - .5) * .9, 0., 2.99));
+  vec3 hue = id == 0 ? (ring == 0 ? vec3(.14, .28, 1.) : ring == 1 ? vec3(.353, .635, 1.) : vec3(1., .784, .24))
+    : id == 1 ? (ring == 0 ? vec3(1., .48, .36) : ring == 1 ? vec3(.66, .545, 1.) : vec3(.27, .36, .85))
+    : id == 2 ? (ring == 0 ? vec3(.05, .47, .36) : ring == 1 ? vec3(.235, .77, .56) : vec3(1., .784, .24))
+    : id == 3 ? (ring == 0 ? vec3(1., .784, .24) : ring == 1 ? vec3(1., .5, .7) : vec3(.48, .27, .78))
+    : (ring == 0 ? vec3(.48, .33, .92) : ring == 1 ? vec3(.7, .6, 1.) : vec3(1., .62, .52));
+  c = mix(c, hue * (.84 + .3 * m.g), full * (dark ? .86 : .92));
+  float nigh = smoothstep(reach + .55, reach - .1, distance(q, from));
+  c = mix(c, dark ? vec3(.46, .5, .68) : vec3(.46, .5, .64), m.r * mix(dark ? .2 : .2, dark ? .5 : .45, nigh) * (1. - full * .5));
+  return dark ? c + vec3(.24, .34, .7) * m.b * .5 : mix(c, vec3(.14, .28, 1.), m.b * .5);
 }
 vec3 sheet(int id, sampler2D tex, vec2 uv){
   vec3 g = ground(id, (uv * 2. - 1.) * vec2(u_asp, 1.));
@@ -205,9 +220,8 @@ ${COMMON}
 uniform vec2 u_px;
 flat out vec2 v_a, v_b, v_c;
 flat out vec3 v_edge, v_flip;
-flat out float v_light, v_grow, v_in;
-flat out vec3 v_hue;
-const vec3 HUES[6] = vec3[6](vec3(.35, .64, 1.), vec3(1., .48, .36), vec3(1., .78, .24), vec3(.24, .77, .56), vec3(.66, .55, 1.), vec3(1., .5, .7));
+flat out float v_light, v_in;
+flat out vec3 v_who;
 float lift(vec2 g){ return .34 * sin(g.x * .8 + g.y * .5 - u_t * .45) + .3 * sin(h1(g.x * 3.7 + g.y * 19.1) * 6.283 + u_t * .36); }
 void main(){
   float half_ = float(gl_InstanceID % 2), id = float(gl_InstanceID / 2);
@@ -224,10 +238,8 @@ void main(){
   vec3 n = normalize(cross(q - p, r - p));
   n *= sign(n.z);
   v_light = clamp(.5 + dot(n.xy, vec2(-.6, .8)) * .85, 0., 1.);
-  // Now and then a triangle fills with colour from its middle, stays a while, and empties again.
-  float mine = h1(id * 1.31 + half_ * 77.7), age = u_t * .055 + mine * 30., pick = h1(floor(age) * 3.17 + mine * 911.);
-  v_grow = step(pick, .16) * smoothstep(0., .12, fract(age)) * smoothstep(1., .88, fract(age));
-  v_hue = HUES[int(floor(h1(pick * 57. + mine) * 5.999))];
+  // Which triangle this is: where its middle lies, and a number of its own. The layers colour it as they like.
+  v_who = vec3((A + B + C) / 3., h1(id * 1.31 + half_ * 77.7));
   float s1 = distance(v_a, v_b), s2 = distance(v_b, v_c), s3 = distance(v_c, v_a), half_way = (s1 + s2 + s3) * .5;
   v_in = sqrt(max((half_way - s1) * (half_way - s2) * (half_way - s3) / half_way, 0.));
   vec2 at = gl_VertexID == 0 ? A : gl_VertexID == 1 ? B : C;
@@ -237,8 +249,8 @@ const MESH_FRAG = `#version 300 es
 precision highp float;
 flat in vec2 v_a, v_b, v_c;
 flat in vec3 v_edge, v_flip;
-flat in float v_light, v_grow, v_in;
-flat in vec3 v_hue;
+flat in float v_light, v_in;
+flat in vec3 v_who;
 uniform vec2 u_px;
 uniform vec3 u_ptr;
 uniform float u_t, u_asp, u_dpr;
@@ -258,8 +270,7 @@ void main(){
   float you = u_ptr.z * exp(-dot(m, m) * 7.);
   float line = (1. - smoothstep(.15 * u_dpr, 1.05 * u_dpr, near)) * (.5 + .5 * you);
   line = max(line, 1. - smoothstep(1.3 * u_dpr, 2.3 * u_dpr, tip));
-  float full = step(.001, v_grow) * smoothstep(-.6, .6, (near - (1. - v_grow) * v_in) / u_dpr);
-  o_tint = vec4(v_hue * full, full);
+  o_tint = vec4(v_who, clamp(near / v_in, 0., 1.));
   o = vec4(line, clamp(v_light + you * .25, 0., 1.), max(signal(x, v_edge.x, v_flip.x), max(signal(y, v_edge.y, v_flip.y), signal(z, v_edge.z, v_flip.z))), 1.);
 }`
 

@@ -144,9 +144,21 @@ test('the tour scrolls by itself until you take over', async ({ page }) => {
   await page.mouse.move(400, 300)
   await page.mouse.wheel(0, 40)
   await expect.poll(async () => (await state(page)).touring).toBe(false)
-  await expect(page.locator('#tour')).toContainText('Play the tour')
+  await expect(page.locator('#tour')).toHaveText('Auto-scroll')
   // Smooth scrolling runs out, sooner or later. A tour that went on would never stand still.
   await expect.poll(async () => { const here = await cur(); await page.waitForTimeout(400); return Math.abs(await cur() - here) }).toBeLessThan(2)
+})
+
+test('the page sets off by itself, and again when you leave it alone', async ({ page }) => {
+  test.setTimeout(120_000)
+  await open(page)
+  const cur = async () => (await state(page)).cur
+  await expect.poll(cur, { timeout: 60_000 }).toBeGreaterThan(30) // nobody touched anything
+  expect(await page.evaluate(() => { const { bench } = (window as any).__site; return bench.progress })).toBe(1) // but not before the crew was done
+  await page.mouse.move(400, 300)
+  await page.mouse.wheel(0, 40)
+  await expect.poll(async () => (await state(page)).touring).toBe(false)
+  await expect.poll(async () => (await state(page)).touring, { timeout: 60_000 }).toBe(true)
 })
 
 test('it moves for visitors who have animations turned off too', async ({ page }) => {
@@ -255,14 +267,14 @@ for (const [width, height] of [[1440, 900], [390, 844], [360, 640]]) {
     }
     const tiny = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('main *, #bench *')].filter((e) => e.getClientRects().length && [...e.childNodes].some((n) => n.nodeType === 3 && n.nodeValue!.trim()) && parseFloat(getComputedStyle(e).fontSize) < 12 && !e.closest('[aria-hidden=true]')).map((e) => `${e.tagName}.${e.className} ${getComputedStyle(e).fontSize} ${e.textContent!.slice(0, 20)}`))
     expect(tiny).toEqual([])
-    const spills = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.lab-nav, .lab-title, .lab-block, .lab-stats, .lab-stats div, .note, .panel, .plate-page header, .plate-row figure')].flatMap((e) => {
+    const spills = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.lab-nav, .lab-title, .lab-block, .lab-stats, .lab-stats div, .note, .panel, .plate-page header, .plate-row figure, .plate-text, .visit, .visit div, .bill, .hour')].flatMap((e) => {
       const o = e.getBoundingClientRect(), r = document.createRange()
       r.selectNodeContents(e)
       const t = r.getBoundingClientRect()
       return t.bottom > o.bottom + 1 || t.right > o.right + 1 ? [`${e.className} ${Math.round(t.right - o.right)},${Math.round(t.bottom - o.bottom)}`] : []
     }))
     expect(spills).toEqual([])
-    expect(await page.evaluate(() => document.querySelector('.plate-row')!.getBoundingClientRect().top - document.querySelector('.pill')!.getBoundingClientRect().bottom)).toBeGreaterThan(0)
+    expect(await page.evaluate(() => document.querySelector('.plate-row')!.getBoundingClientRect().top - document.querySelector('.actions-row')!.getBoundingClientRect().bottom)).toBeGreaterThan(0)
   })
 }
 

@@ -38,7 +38,7 @@
 <div id="crew" aria-hidden="true">
   <div id="marquee"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><b></b></div>
 </div>
-<button id="tour" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="stop" d="M3 2h3.5v12H3zM9.500 2H13v12H9.500z"/><path class="go" d="M3 1l11 7-11 7z"/></svg><span>Pause the tour</span></button>
+<button id="tour" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="stop" d="M3 2h3.5v12H3zM9.500 2H13v12H9.500z"/><path class="go" d="M3 1l11 7-11 7z"/></svg><span>Pause auto-scroll</span></button>
 
 <main>
 <div id="stage">
@@ -47,10 +47,10 @@
     <div class="hero">
       <div class="set">
         <h1 id="set">
-          <span class="row"><span class="tile"><b>A swarm</b></span> <span class="tile pale-sky"><b>of</b></span></span>
+          <span class="row"><span class="tile"><b>A swarm</b></span> <span class="tile"><b>of</b></span></span>
           <span class="row"><span class="tile"><b>cursors</b></span></span>
           <span class="row"><span class="tile"><b>builds</b></span> <span class="tile sun"><canvas id="picture" data-paint aria-hidden="true"></canvas></span></span>
-          <span class="row"><span class="tile"><b>your</b></span> <span class="tile pale-coral"><b>page</b></span></span>
+          <span class="row"><span class="tile"><b>your</b></span> <span class="tile"><b>page</b></span></span>
         </h1>
         <div id="grips" data-curswarm-ignore></div>
       </div>
@@ -77,19 +77,44 @@
     <h2 class="wide">Every page comes down to four moves</h2>
     <div class="moves">
       <article>
-        <div data-curswarm-whole><div class="stage draw"><i></i><i></i><i></i><i></i><i></i></div></div>
+        <div data-curswarm-whole><div class="stage draw"><div class="app">
+          <div class="app-side"><i class="badge coral on-sun"></i><i class="on"></i><i></i><i></i><i></i><i class="who"></i></div>
+          <div class="app-main">
+            <div class="app-top"><i></i><i class="go"></i></div>
+            <div class="app-hero"><i></i><i></i><i class="go"></i></div>
+            <div class="app-cards"><div><i class="badge sky on-grape"></i><i></i><i></i></div><div><i class="badge sun on-leaf"></i><i></i><i></i></div><div><i class="badge rose on-coral"></i><i></i><i></i></div></div>
+            <div class="app-chart"><i style="height:38%"></i><i style="height:56%"></i><i style="height:47%"></i><i style="height:72%"></i><i style="height:64%"></i><i style="height:91%"></i><i style="height:78%"></i><i style="height:100%"></i></div>
+          </div>
+        </div></div></div>
         <h3>Draw</h3><p>Backgrounds and borders are dragged out from the corner, with their size.</p>
       </article>
       <article>
-        <div data-curswarm-whole><div class="stage type"><b>The letters were here all along. Nobody had typed them yet.</b></div></div>
+        <div data-curswarm-whole><div class="stage type"><div class="bill">
+          <span>Saturday 9 May</span>
+          <strong>Open workshop</strong>
+          <p>Bring a bike that squeaks.</p>
+          <div class="hour"><b>10:00</b><span>Brakes and cables</span></div>
+          <div class="hour"><b>11:30</b><span>Wheels, made round</span></div>
+          <div class="hour"><b>13:00</b><span>Soup for everybody</span></div>
+          <div class="hour"><b>14:00</b><span>A slow ride out</span></div>
+          <em>Pier 4, Harbour Bikes. Free, no need to sign up.</em>
+        </div></div></div>
         <h3>Type</h3><p>Your own text, letter by letter. It never leaves the page or changes line.</p>
       </article>
       <article>
-        <div data-curswarm-whole><div class="stage place"><img src="./img/jellyfish.webp" alt="Three blue and orange jellyfish with long red tentacles" width="680" height="976"><img src="./img/moths.webp" alt="Moths with spread wings on a dark ground" width="480" height="678"></div></div>
+        <div data-curswarm-whole><div class="stage place"><div class="guide">
+          <input type="text" value="Reef, 12 m deep" aria-label="Example search field" tabindex="-1" readonly>
+          <img src="./img/jellyfish.webp" alt="Three blue and orange jellyfish with long red tentacles" width="680" height="976">
+          <svg viewBox="0 0 120 120" preserveAspectRatio="xMidYMid slice" role="img" aria-label="A map of islands with a dotted route"><path fill="#5aa2ff" d="M0 0h120v120H0z"/><path fill="#8fc0ff" d="M0 74l34-20 26 30-18 36H0zM70 0h50v44l-30-8z"/><path fill="#3cc48f" d="M12 88l18-18 20 20-14 22zM82 8l28 4 2 22-20-6z"/><path fill="#ffc83d" d="M54 44l16-14 14 16-10 16-18-2z"/><path fill="#17865d" d="M30 70l20 20-22-2z"/><path fill="none" stroke="#151a24" stroke-width="2.5" stroke-dasharray="4 4" d="M31 90l36-42 30-28"/><path fill="#ff7a5c" stroke="#151a24" stroke-width="2" d="M97 20l-7-13h14z"/></svg>
+          <svg viewBox="0 0 120 60" preserveAspectRatio="none" role="img" aria-label="Depth through the day"><path fill="#a98bff" d="M0 60V38l20-14 20 8 20-22 20 16 20-12 20 14v32z"/><path fill="#7a56e8" d="M0 60V50l20-8 20 6 20-14 20 12 20-8 20 8v14z"/></svg>
+          <img src="./img/moths.webp" alt="Moths with spread wings on a dark ground" width="480" height="678">
+          <img src="./img/hummingbirds.webp" alt="Hummingbirds among leaves" width="680" height="954">
+          <img src="./img/bats.webp" alt="Bats with folded ears" width="480" height="668">
+        </div></div></div>
         <h3>Place</h3><p>Images, video, canvas, SVG and form fields are placed whole.</p>
       </article>
       <article>
-        <div data-curswarm-whole><div class="stage copy"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+        <div data-curswarm-whole><div class="stage copy"><div class="quilt" id="quilt" aria-hidden="true"></div></div></div>
         <h3>Copy</h3><p>Three siblings that match? One is built, the rest are option-dragged from it.</p>
       </article>
     </div>
@@ -105,19 +130,22 @@
       </div></div>
       <div class="board" id="board">
         <div class="plate-page">
-          <header><strong>Art Forms in Nature</strong><span>Ernst Haeckel, 1899 to 1904</span></header>
+          <header><i class="badge leaf on-sun"></i><strong>Museum of Small Things</strong><span>Plates</span><span>Visit</span><div class="pill dark">Tickets</div></header>
           <div class="plate-lead">
             <img src="./img/hummingbirds.webp" alt="Hummingbirds with green, red and orange feathers among leaves" width="680" height="954">
-            <div>
-              <h3>One hundred plates of things that grow, swim and swarm</h3>
+            <div class="plate-text">
+              <h3>One hundred plates of things that swarm</h3>
               <p>Haeckel drew what he saw through the microscope and in the field, then arranged it so carefully that architects borrowed it.</p>
-              <div class="pill">See plate 99</div>
+              <div class="actions-row"><div class="pill">See plate 99</div><div class="pill ghost">All plates</div></div>
+              <div class="ten"><i style="height:30%"></i><i style="height:44%"></i><i style="height:38%"></i><i style="height:58%"></i><i style="height:52%"></i><i style="height:70%"></i><i style="height:63%"></i><i style="height:84%"></i><i style="height:76%"></i><i style="height:100%"></i></div>
+              <small>Ten sets of ten plates, 1899 to 1904</small>
             </div>
           </div>
           <div class="plate-row">
             <figure><img src="./img/jellyfish.webp" alt="Jellyfish" width="680" height="976"><figcaption>Plate 8, jellyfish</figcaption></figure>
             <figure><img src="./img/moths.webp" alt="Moths" width="480" height="678"><figcaption>Plate 58, moths</figcaption></figure>
             <figure><img src="./img/bats.webp" alt="Bats" width="480" height="668"><figcaption>Plate 67, bats</figcaption></figure>
+            <div class="visit"><strong>Open today</strong><div><span>Tue to Fri</span><b>10 to 18</b></div><div><span>Weekend</span><b>11 to 20</b></div><div><span>Monday</span><b>Closed</b></div></div>
           </div>
         </div>
       </div>
