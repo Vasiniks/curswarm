@@ -31,7 +31,10 @@ for (const [layer, share] of [[0, 0.3], [2, 3.4], [3, 0.7]] as const) {
     await page.waitForTimeout(150)
     const gl = await page.screenshot()
     // Compare blurred to a tenth of the size: antialiasing may differ, positions and colours may not.
-    const worst = await page.evaluate(async (srcs) => {
+    // The comparison needs no moving page behind it, which is slow to draw without a GPU.
+    const desk = await page.context().newPage()
+    await page.close()
+    const worst = await desk.evaluate(async (srcs) => {
       const [a, b] = await Promise.all(srcs.map(async (s) => {
         const i = new Image(); i.src = s; await i.decode()
         const c = new OffscreenCanvas(144, 90).getContext('2d')!

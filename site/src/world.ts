@@ -158,20 +158,23 @@ vec3 ground(int id, vec2 p){
   // Every layer has one crystal, growing from a corner of its own. The rest of the mesh stays quiet.
   vec2 q = (tint.xy * 2. - 1.) * vec2(u_asp, 1.);
   vec2 from = id == 1 ? vec2(u_asp, 1.) : id == 2 ? vec2(-u_asp, 1.) : id == 4 ? vec2(-u_asp, -1.) : vec2(u_asp, -1.);
-  float wide = min(1., u_asp), way = atan(q.y - from.y, q.x - from.x);
-  float reach = (id == 0 ? 1.15 : id == 1 ? (u_asp < 1. ? .7 : .95) : id == 2 ? 1.05 : 1.) * wide + .1 * sin(way * 5. + u_t * .3) + .05 * sin(u_t * .47);
-  float far = distance(q, from) + (tint.z - .5) * .34 * wide;
-  float grow = smoothstep(reach, reach - .32 * wide, far);
-  float full = smoothstep(-.02, .06, tint.a - (1. - grow)) * step(.001, grow);
-  int ring = int(clamp(far / reach * 3.4 + (fract(tint.z * 7.) - .5) * .9, 0., 2.99));
-  vec3 hue = id == 0 ? (ring == 0 ? vec3(.14, .28, 1.) : ring == 1 ? vec3(.353, .635, 1.) : vec3(1., .784, .24))
-    : id == 1 ? (ring == 0 ? vec3(1., .48, .36) : ring == 1 ? vec3(.66, .545, 1.) : vec3(.27, .36, .85))
-    : id == 2 ? (ring == 0 ? vec3(.05, .47, .36) : ring == 1 ? vec3(.235, .77, .56) : vec3(1., .784, .24))
-    : id == 3 ? (ring == 0 ? vec3(1., .784, .24) : ring == 1 ? vec3(1., .5, .7) : vec3(.48, .27, .78))
-    : (ring == 0 ? vec3(.48, .33, .92) : ring == 1 ? vec3(.7, .6, 1.) : vec3(1., .62, .52));
-  c = mix(c, hue * (.84 + .3 * m.g), full * (dark ? .86 : .92));
-  float nigh = smoothstep(reach + .55, reach - .1, distance(q, from));
-  c = mix(c, dark ? vec3(.46, .5, .68) : vec3(.46, .5, .64), m.r * mix(dark ? .2 : .2, dark ? .5 : .45, nigh) * (1. - full * .5));
+  float wide = min(1., u_asp), off = distance(q, from), nigh = 0., full = 0.;
+  if (off < 2. * wide) { // most of the screen is far from it
+    float way = atan(q.y - from.y, q.x - from.x);
+    float reach = (id == 0 ? 1.15 : id == 1 ? (u_asp < 1. ? .7 : .95) : id == 2 ? 1.05 : 1.) * wide + .1 * sin(way * 5. + u_t * .3) + .05 * sin(u_t * .47);
+    float far = off + (tint.z - .5) * .34 * wide;
+    float grow = smoothstep(reach, reach - .32 * wide, far);
+    full = smoothstep(-.02, .06, tint.a - (1. - grow)) * step(.001, grow);
+    int ring = int(clamp(far / reach * 3.4 + (fract(tint.z * 7.) - .5) * .9, 0., 2.99));
+    vec3 hue = id == 0 ? (ring == 0 ? vec3(.14, .28, 1.) : ring == 1 ? vec3(.353, .635, 1.) : vec3(1., .784, .24))
+      : id == 1 ? (ring == 0 ? vec3(1., .48, .36) : ring == 1 ? vec3(.66, .545, 1.) : vec3(.27, .36, .85))
+      : id == 2 ? (ring == 0 ? vec3(.05, .47, .36) : ring == 1 ? vec3(.235, .77, .56) : vec3(1., .784, .24))
+      : id == 3 ? (ring == 0 ? vec3(1., .784, .24) : ring == 1 ? vec3(1., .5, .7) : vec3(.48, .27, .78))
+      : (ring == 0 ? vec3(.48, .33, .92) : ring == 1 ? vec3(.7, .6, 1.) : vec3(1., .62, .52));
+    c = mix(c, hue * (.84 + .3 * m.g), full * (dark ? .86 : .92));
+    nigh = smoothstep(reach + .55, reach - .1, off);
+  }
+  c = mix(c, dark ? vec3(.46, .5, .68) : vec3(.46, .5, .64), m.r * mix(.2, dark ? .5 : .45, nigh) * (1. - full * .5));
   return dark ? c + vec3(.24, .34, .7) * m.b * .5 : mix(c, vec3(.14, .28, 1.), m.b * .5);
 }
 vec3 sheet(int id, sampler2D tex, vec2 uv){
